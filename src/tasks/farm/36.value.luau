@@ -14,7 +14,7 @@ const FarmParticle = require("@s/movement").FarmParticle
 
 const GetField = require("@s/tasks/farm/get_field")
 const CheckRange = require("@s/tasks/farm/check_range")
-const CheckOverlap = require("@s/tasks/farm/avoid/31.overlap")
+const CheckOverlap = require("@s/tasks/farm/avoid/32.overlap")
 const Hit = require("@s/utils/hit")
 
 type Entry = {
