@@ -82,6 +82,7 @@ for bees = 0, 35, 5 do
 	end
 end
 
+assert(Core.CanUseJumpLinks(77, 192.5) and Core.CanUseJumpLinks(75, 192.5) and not Core.CanUseJumpLinks(55, 192.5))
 assert(Core.ToyFor("Pine Tree Forest") == "Red Cannon" and Core.ToyFor("Slingshot") == "Slingshot")
 print(if failed == 0 then "access: ok" else `access: {failed} wrong`)
 process.exit(if failed == 0 then 0 else 1)

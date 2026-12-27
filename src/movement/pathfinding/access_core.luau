@@ -62,7 +62,16 @@ const function DoorEdges(points: Points, connections: Links, flights: Links, fra
 	return edges
 end
 
+-- Jump shortcuts climb 15 to 19 studs. 14.6 studs of jump (power 75) makes them, 7.9 (power 55, no
+-- boots) does not and gets stuck there.
+const MIN_JUMP = 14
+
+const function CanUseJumpLinks(jump_power: number, gravity: number): boolean
+	return jump_power * jump_power / (2 * gravity) >= MIN_JUMP
+end
+
 return {
+	CanUseJumpLinks = CanUseJumpLinks,
 	ToyFor = ToyFor,
 	CrossesBox = CrossesBox,
 	DoorEdges = DoorEdges,

@@ -6,6 +6,7 @@ const Search = require("@s/movement/pathfinding/search")
 const ShortcutCost = require("@s/movement/pathfinding/shortcut_cost")
 const Blocked = require("@s/movement/pathfinding/route_rules")
 const Access = require("@s/movement/pathfinding/access")
+const CanUseJumpLinks = require("@s/movement/pathfinding/access_core").CanUseJumpLinks
 const RunCustomPath = require("@s/movement/pathfinding/paths")
 const GetGliderRoute = require("@s/movement/pathfinding/glide").GetRoute
 
@@ -70,6 +71,8 @@ const function GetPath(
 		end
 
 		const use_jump = jump_shortcuts == true
+			and State.Humanoid ~= nil
+			and CanUseJumpLinks(State.Humanoid.JumpPower, workspace.Gravity)
 		if jump_enabled ~= use_jump then
 			jump_enabled = use_jump
 			apply_links(JumpLinks, use_jump)
