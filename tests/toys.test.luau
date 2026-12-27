@@ -1,0 +1,67 @@
+-- lune run tests/toys.test.luau
+-- "Auto Boosters" must use exactly the free field boosters that are allowed and ready.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local luau = require("@lune/luau")
+
+local BOOSTERS = { "Field Booster", "Blue Field Booster", "Red Field Booster" }
+
+local source = fs.readFile("src/tasks/main/23.toys.luau")
+source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
+
+local function run(values: { [string]: any }, cooldowns: { [string]: number }): { [string]: number }
+	local used, step = {}, nil
+	local platform = { Position = vector.create(1, 0, 0), IsA = function() return true end }
+	local toy = { FindFirstChild = function() return platform end }
+
+	local modules = {
+		["@s/core/manager"] = { Add = function(_, fn) step = fn end, Cancel = function() end },
+		["@s/state"] = { Root = { Position = vector.create(0, 0, 0) } },
+		["@s/core/config"] = { State = values, Values = values, OnChange = function() end, Set = function() end },
+		["@s/movement/pathfinding"] = { GetPath = function() return {} end },
+		["@s/movement/shops"] = { GummyBearShop = vector.create(9999, 0, 0) },
+		["@s/remotes"] = { Cache = function() return {} end },
+		["@s/features/toys"] = {
+			GetCooldown = function(name) return cooldowns[name] or 0 end,
+			DoToy = function(name) used[name] = (used[name] or 0) + 1 return true end,
+		},
+	}
+	-- vector has no Magnitude field: use the real type's subtraction through a small wrapper
+	local text = source:gsub("%(([%w_%.]+ %- [%w_%.]+)%)%.Magnitude", "vector.magnitude(%1)")
+	luau.load(text, {
+		debugName = "toys",
+		environment = {
+			require = function(name) return modules[name] or {} end,
+			workspace = { Toys = { FindFirstChild = function() return toy end } },
+			vector = vector, math = math, os = { clock = function() return 1 end },
+			next = next, assert = assert,
+		},
+	})()
+	step({}, nil)
+	return used
+end
+
+local failed = 0
+for mask = 0, 7 do
+	for _, enabled in { true, false } do
+		for _, waiting in { "", table.unpack(BOOSTERS) } do
+			local allowed = {}
+			for i, name in BOOSTERS do
+				allowed[name] = bit32.extract(mask, i - 1) == 1 or nil
+			end
+			local used = run(
+				{ toys_enabled = true, boosters_enabled = enabled, boosters_allowed = allowed },
+				{ [waiting] = 60 }
+			)
+			for _, name in BOOSTERS do
+				local want = if enabled and allowed[name] and name ~= waiting then 1 else 0
+				if (used[name] or 0) ~= want then
+					failed += 1
+				end
+			end
+		end
+	end
+end
+
+print(if failed == 0 then "toys: ok" else `toys: {failed} wrong`)
+process.exit(if failed == 0 then 0 else 1)

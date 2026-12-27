@@ -51,6 +51,10 @@ const toy_configs: { [string]: string } = {
 	["Winter Memory Match"] = "memorymatch_winter",
 	["Sticker Printer"] = "printer",
 
+	["Field Booster"] = "boosters_enabled",
+	["Blue Field Booster"] = "boosters_enabled",
+	["Red Field Booster"] = "boosters_enabled",
+
 	--["Gummy Beacon"] = "gummy_beacon_activate",
 	--["Sticker Stack"] = "stacker",
 	--["Wind Shrine"] = "windshrine",
@@ -68,6 +72,8 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 
 	for name, config_key in configs do
 		if not Config.Values[config_key] then
+			continue
+		elseif config_key == "boosters_enabled" and not StateConfig.boosters_allowed[name] then
 			continue
 		end
 
@@ -218,9 +224,11 @@ for _, key in toy_configs do
 	Config.OnChange(key, refresh)
 end
 
-Config.OnChange("printer_eggs", function()
-	next_wake, next_wealth_wake = 0, 0
-	Manager.Cancel("toys", StateConfig.toys_enabled, State.Task1, "Cancelled", true)
-end)
+for _, key in { "printer_eggs", "boosters_allowed" } do
+	Config.OnChange(key, function()
+		next_wake, next_wealth_wake = 0, 0
+		Manager.Cancel("toys", StateConfig.toys_enabled, State.Task1, "Cancelled", true)
+	end)
+end
 
 return nil
