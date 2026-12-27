@@ -5,6 +5,7 @@ const StateConfig = require("@s/core/config").State
 const Search = require("@s/movement/pathfinding/search")
 const ShortcutCost = require("@s/movement/pathfinding/shortcut_cost")
 const Blocked = require("@s/movement/pathfinding/route_rules")
+const Access = require("@s/movement/pathfinding/access")
 const RunCustomPath = require("@s/movement/pathfinding/paths")
 const GetGliderRoute = require("@s/movement/pathfinding/glide").GetRoute
 
@@ -77,7 +78,20 @@ const function GetPath(
 
 	const waypoints = custom_waypoints or Waypoints
 	const connections = custom_connections or Connections
-	const blocked = if not custom_connections then Blocked(EdgeRules, NodeRules) else nil
+	const rules = if not custom_connections then Blocked(EdgeRules, NodeRules) else nil
+	local blocked = rules
+
+	if not custom_connections then
+		const edges = table.clone(Access())
+		for from, row in (if rules then rules.Edges else nil) or {} do
+			const both = table.clone(row)
+			for to in edges[from] or {} do
+				both[to] = true
+			end
+			edges[from] = both
+		end
+		blocked = { Edges = edges, Nodes = if rules then rules.Nodes else nil }
+	end
 
 	-- stylua: ignore start
 	const from, to = FindNodes(start, destination, waypoints, blocked and blocked.Nodes)
