@@ -23,7 +23,11 @@ const retry_at: { [string]: number } = {}
 const function toy_failed(name: string)
 	const times = (failures[name] or 0) + 1
 	failures[name] = times
-	retry_at[name] = os.clock() + math.min(60 * 2 ^ (times - 1), 1800)
+	--a field boost is worth far more than the walk
+	const longest = if name:find("Field Booster", 1, true) then 240 else 1800
+	const wait = math.min(60 * 2 ^ (times - 1), longest)
+	retry_at[name] = os.clock() + wait
+	assert(State.Console).Warn(`Could not use {name}, next try in {wait} seconds`)
 end
 
 const function reset_failures()
