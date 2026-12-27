@@ -61,5 +61,22 @@ assert(not delay(THREE, PINE, 3000), "the boost is on another field")
 assert(not delay({}, PINE, 3000), "no boost")
 assert(not delay({ [PINE] = { stacks = 1, left = 10 } }, PINE, 3000), "nearly over")
 
+-- Tiles: a first stack may have no Combo, an unboosted field has no tile.
+local tiles = {
+	[`{FLOWER} Boost`] = { Combo = 3, TimerStart = 800, TimerDur = 900 },
+	[`{BAMBOO} Boost`] = { TimerStart = 50, TimerDur = 900 },
+	["Blue Boost"] = { Combo = 10, TimerStart = 999, TimerDur = 7.5 },
+}
+local from = Core.FromTiles({ [PINE] = 1, [BAMBOO] = 1, [FLOWER] = 1 }, function(name)
+	return tiles[name]
+end)
+local seen = Core.Running(from, 1000)
+assert(seen[FLOWER].Stacks == 3 and seen[FLOWER].Left == 700)
+assert(seen[BAMBOO] == nil and seen[PINE] == nil, "over or never boosted")
+assert(Core.Hold(from, 1000, FLOWER), "three stacks come before errands")
+assert(not Core.Hold(from, 1690, FLOWER), "nearly over")
+assert(not Core.Hold(from, 1000, PINE))
+assert(not Core.Hold(boosts({ [PINE] = { stacks = 1, left = 800 } }), 1000, PINE), "one stack does not hold errands")
+
 print("boosts: all passed")
 process.exit(0)

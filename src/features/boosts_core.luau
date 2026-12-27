@@ -10,6 +10,7 @@ type Modifier = {
 	Start: number?,
 	Removed: boolean?,
 }
+type Tile = { Combo: number?, TimerStart: number?, TimerDur: number? }
 type Buckets = { [string]: { Mods: { [any]: Modifier } } }
 
 -- Walking to another field for the last seconds of a boost costs more than it gives.
@@ -64,6 +65,29 @@ const function Pick(
 	return best
 end
 
+--- Boosts from the game's buff tiles, in the shape `Running` reads. The tiles change at once; the stat cache
+--- can be minutes behind.
+const function FromTiles(fields: { [string]: any }, tile_of: (name: string) -> Tile?): Buckets
+	const buckets: Buckets = {}
+	for field in fields do
+		const tile = tile_of(`{field} Boost`)
+		if tile and tile.TimerStart and tile.TimerDur then
+			buckets[`Zone:{field},`] = {
+				Mods = { { Src = `{field} Boost`, Combo = tile.Combo, Start = tile.TimerStart, Dur = tile.TimerDur } },
+			}
+		end
+	end
+	return buckets
+end
+
+const HOLD_STACKS = 2
+
+--- Whether the boost on `field` is strong enough to put errands off.
+const function Hold(pollen_bonus: Buckets, now: number, field: string): boolean
+	const boost = Running(pollen_bonus, now)[field]
+	return boost ~= nil and boost.Stacks >= HOLD_STACKS and boost.Left >= 20
+end
+
 -- A full hive balloon takes about five minutes to convert.
 const CONVERT_SECONDS = 300
 
@@ -79,6 +103,8 @@ end
 
 return {
 	DelayConvert = DelayConvert,
+	FromTiles = FromTiles,
+	Hold = Hold,
 	Running = Running,
 	Pick = Pick,
 }
