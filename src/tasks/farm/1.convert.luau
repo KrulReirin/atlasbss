@@ -9,6 +9,7 @@ const Shops = require("@s/movement/shops")
 const Materials = require("@s/features/materials").Run
 const FindField = require("@s/movement/field").Find
 const Equip = require("@s/features/equipment").Equip
+const DelayConvert = require("@s/features/boosts").DelayConvert
 const Move = require("@s/movement").Move
 
 const State = require("@s/state")
@@ -199,6 +200,10 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		if instantconvert then return shouldConvert(true)
 		elseif instantconvert == "continue" then return end
 	end ]]
+
+	if instant and not converting and DelayConvert() then
+		return nil
+	end
 
 	if converting and bag_percentage > 0 then
 		return "honey"

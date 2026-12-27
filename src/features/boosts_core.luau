@@ -64,7 +64,21 @@ const function Pick(
 	return best
 end
 
+-- A full hive balloon takes about five minutes to convert.
+const CONVERT_SECONDS = 300
+
+--- Whether converting should wait until the boost on `field` is over. A boosted field gives several times the
+--- pollen, and the hive balloon only loses about 8% in ten minutes. An ending Balloon Blessing goes first.
+const function DelayConvert(pollen_bonus: Buckets, now: number, field: string?, blessing_left: number?): boolean
+	const boost = if field then Running(pollen_bonus, now)[field] else nil
+	if not boost or boost.Left < 20 then
+		return false
+	end
+	return not blessing_left or blessing_left > boost.Left + CONVERT_SECONDS
+end
+
 return {
+	DelayConvert = DelayConvert,
 	Running = Running,
 	Pick = Pick,
 }

@@ -23,6 +23,24 @@ const function FarmField(): string?
 	)
 end
 
+--- The field being farmed is boosted, so converting waits.
+const function DelayConvert(): boolean
+	if not StateConfig.convert_after_boost then
+		return false
+	end
+
+	const now = workspace:GetServerTimeNow()
+	const blessing = Remotes.GetBuffInfo("Balloon Blessing")
+	const data: any = Remotes.Cache()
+	return Core.DelayConvert(
+		data.Modifiers.PollenBonus or {},
+		now,
+		State.FieldName,
+		if blessing then 3600 - (now - blessing) else nil
+	)
+end
+
 return {
+	DelayConvert = DelayConvert,
 	FarmField = FarmField,
 }

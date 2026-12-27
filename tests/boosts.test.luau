@@ -50,5 +50,16 @@ assert(pick({ [BAMBOO] = { stacks = 1, left = 30 } }, { current = BAMBOO }) == B
 assert(pick({ [BAMBOO] = { stacks = 1, left = -1 } }, { current = BAMBOO }) == nil, "over")
 assert(pick({ [BAMBOO] = { stacks = 1, left = 800, removed = true } }) == nil, "removed")
 
+local function delay(list: any, field: string?, blessing: number?): boolean
+	return Core.DelayConvert(boosts(list), 1000, field, blessing)
+end
+local THREE = { [FLOWER] = { stacks = 3, left = 700 } }
+assert(delay(THREE, FLOWER, 3000), "boosted field: keep farming")
+assert(delay(THREE, FLOWER, nil), "no blessing to lose")
+assert(not delay(THREE, FLOWER, 900), "the blessing would end before the balloon is converted")
+assert(not delay(THREE, PINE, 3000), "the boost is on another field")
+assert(not delay({}, PINE, 3000), "no boost")
+assert(not delay({ [PINE] = { stacks = 1, left = 10 } }, PINE, 3000), "nearly over")
+
 print("boosts: all passed")
 process.exit(0)
