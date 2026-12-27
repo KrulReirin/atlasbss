@@ -25,7 +25,8 @@ const STALL_COOLDOWN = 15
 
 local next_dialog, next_match = 0, 0
 
-const function DoDialog(): boolean
+--wanted: text of an option to choose whenever the dialog offers it
+const function DoDialog(wanted: string?): boolean
 	const rbc = false --todo rbc:  quests.rbc and os.clock() - quests.rbc < 0.1
 	local cancel = not rbc
 	local first = rbc
@@ -86,6 +87,15 @@ const function DoDialog(): boolean
 
 				if new_option then
 					option = new_option
+				end
+			end
+
+			if wanted then
+				for _, v in Options:GetChildren() do
+					if v:IsA("TextButton") and v.Visible and string.find(v.Text, wanted, 1, true) then
+						option = v
+						break
+					end
 				end
 			end
 

@@ -20,6 +20,10 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 			"Science Bear",
 			"Spirit Bear",
 		}, nil, { Multiple = true }),
+		UI.Dropdown("Give Presents", "quest_presents", { "Off", "Blue Hive", "Red Hive", "White Hive" }, "Off", {
+			ShowIf = { Id = IsBeesmas },
+			Tooltip = "Gives Beesmas Presents to the NPCs with the best ornaments for this hive colour first",
+		}),
 	}, { Enabled = true }),
 
 	UI.Folder("Quest Settings", {

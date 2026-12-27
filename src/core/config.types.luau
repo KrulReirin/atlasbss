@@ -145,6 +145,7 @@ export type StateConfig = {
 	roboparty_mobs_bl: { [string]: boolean? },
 	quest_enabled: boolean,
 	quest_claim: { [string]: boolean? },
+	quest_presents: "Off" | "Blue Hive" | "Red Hive" | "White Hive",
 	quest_best_blue_field: string,
 	quest_best_red_field: string,
 	quest_best_white_field: string,

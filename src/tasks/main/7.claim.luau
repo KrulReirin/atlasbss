@@ -18,6 +18,7 @@ const Dialog = MenuTask.Dialog
 
 const CHECK_SECONDS = 20
 const RETRY_SECONDS = 600
+const PRESENT_YEAR = 2026
 
 const blocked_until: { [string]: number? } = {}
 const warned: { [string]: boolean? } = {}
@@ -57,9 +58,30 @@ const function finished_quests(data: any): { any }
 	return finished
 end
 
-const function find_npc(): (Instance?, BasePart?)
-	const data = Remotes.Cache()
+const function find_npc(): (Instance?, BasePart?, boolean?)
+	const data: any = Remotes.Cache()
 	const finished = finished_quests(data)
+
+	--a Present goes first: ornaments work from the moment they are on the tree
+	const receiver = Core.NextPresent(
+		StateConfig.quest_presents :: any,
+		data.Eggs.Present,
+		PRESENT_YEAR,
+		data.Flags or {},
+		function(name)
+			return (blocked_until[name] or 0) > os.clock()
+				or not workspace.NPCs:FindFirstChild(name)
+				or Core.TakesItems(name, finished)
+		end
+	)
+	if receiver then
+		const npc = workspace.NPCs:FindFirstChild(receiver)
+		const platform = npc and npc:FindFirstChild("Platform")
+		if npc and platform and platform:IsA("BasePart") then
+			return npc, platform, true
+		end
+	end
+
 	const allowed = StateConfig.quest_claim :: any
 	const from = State.Root.Position
 	const now = os.clock()
@@ -115,7 +137,7 @@ Manager.Add("claim", function(context)
 	end
 	next_check = os.clock() + CHECK_SECONDS
 
-	const npc, platform = find_npc()
+	const npc, platform, present = find_npc()
 	if not npc or not platform then
 		return true
 	end
@@ -149,7 +171,20 @@ Manager.Add("claim", function(context)
 		return false
 	end
 
-	if DoDialog() then
+	const before = (Remotes.Cache() :: any).Eggs.Present or 0
+	if DoDialog(if present then "Give Present" else nil) then
+		if present then
+			const given = WaitWhile(function()
+				return ((Remotes.Cache() :: any).Eggs.Present or 0) >= before
+			end, 5)
+			if given then
+				console.Log("Gave a Present to", name)
+			else
+				console.Error(name, "did not take the Present")
+				next_check = 0
+				return false
+			end
+		end
 		console.Log("Talked to", name)
 		blocked_until[name] = os.clock() + 60
 	end
@@ -163,10 +198,13 @@ const function refresh()
 	table.clear(blocked_until)
 	table.clear(interrupted)
 	const list = StateConfig.quest_claim :: any
-	Manager.Cancel("claim", type(list) == "table" and next(list) ~= nil, State.Task1, "Cancelled", true)
+	const claims = type(list) == "table" and next(list) ~= nil
+	const presents = StateConfig.quest_presents ~= "Off"
+	Manager.Cancel("claim", claims or presents, State.Task1, "Cancelled", true)
 end
 
 refresh()
 Config.OnChange("quest_claim", refresh)
+Config.OnChange("quest_presents", refresh)
 
 return nil

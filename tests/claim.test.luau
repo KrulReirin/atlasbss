@@ -44,5 +44,42 @@ for _, file in fs.readDir(DIR) do
 	end
 end
 assert(seen > 0, "no OnComplete found: the game changed how it takes items")
+-- Presents: the best ornament for the hive colour first, each NPC once, and never a second choice
+-- while the best one is only out of reach for a moment.
+local ALL = { "BuckoBeeTranslated", "RileyBeeTranslated", "StickBugTranslated" }
+local function free() return false end
+assert(Core.NextPresent("Off", 5, 2026, ALL, free) == nil)
+assert(Core.NextPresent("Blue Hive", 0, 2026, ALL, free) == nil)
+assert(Core.NextPresent("Blue Hive", nil, 2026, ALL, free) == nil)
+assert(Core.NextPresent("Blue Hive", 1, 2026, ALL, free) == "Bucko Bee")
+assert(Core.NextPresent("Red Hive", 1, 2026, ALL, free) == "Riley Bee")
+assert(Core.NextPresent("Blue Hive", 1, 2026, {}, free) == "Black Bear", "Bucko needs a translator")
+assert(Core.NextPresent("Blue Hive", 1, 2026, ALL, function(npc) return npc == "Bucko Bee" end) == nil, "wait")
+
+local script = fs.readFile("bss/scripts/ReplicatedStorage/Quests/Beesmas2026Quests.luau")
+for _, mode in { "Blue Hive", "Red Hive", "White Hive" } do
+	local flags, given = table.clone(ALL), {}
+	table.insert(flags, "Gifted Bucko BeeXmas2025")
+	while true do
+		local npc = Core.NextPresent(mode, 1, 2026, flags, free)
+		if not npc then
+			break
+		end
+		assert(not given[npc], npc .. " twice")
+		given[npc] = true
+		-- the flag name must be the one the game sets
+		local flag = `{npc}Xmas2026`
+		if not script:find(`GivePresent{flag}"`, 1, true) then
+			flag = "Gifted " .. flag
+		end
+		assert(script:find(`GivePresent{flag}"`, 1, true), npc)
+		table.insert(flags, flag)
+	end
+	local count = 0
+	for _ in given do
+		count += 1
+	end
+	assert(count == 12, count)
+end
 print(`claim: all passed ({seen} hand-over types seen)`)
 process.exit(0)
