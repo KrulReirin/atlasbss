@@ -326,6 +326,7 @@ export type StateConfig = {
 	boosters_required: boolean,
 	boosters_fields_bl: { [string]: boolean? },
 	boosters_allowed: { [string]: boolean? },
+	boosters_farm: boolean,
 	boosters_min: number,
 	boosters_wanted: number,
 	boosters_dice_time: number,

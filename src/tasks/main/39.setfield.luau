@@ -3,9 +3,10 @@ const StateConfig = require("@s/core/config").State
 const Field = require("@s/movement/field")
 const State = require("@s/state")
 const Planters = require("@s/features/planters")
+const Boosts = require("@s/features/boosts")
 
 Manager.Add("setfield", function()
-	const field = Planters.FarmField() or StateConfig.field
+	const field = Planters.FarmField() or Boosts.FarmField() or StateConfig.field
 
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)
