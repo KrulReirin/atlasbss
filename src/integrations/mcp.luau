@@ -6,6 +6,8 @@ const Tasks = require("@s/core/tasks")
 const Schema = require("@s/ui_schema")
 const ModalSchemas = require("@s/ui_modals").Schemas
 const Core = require("@s/integrations/mcp_core")
+const Manager = require("@s/core/manager")
+const Stall = require("@s/core/stall")
 
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
@@ -34,6 +36,9 @@ end
 
 const function get_status(): { [string]: any }
 	const t1, t2 = State.Task1, State.Task2
+	const stats = Player:FindFirstChild("CoreStats")
+	const stall = Stall.Info()
+	const message = Services.GuiService:GetErrorMessage()
 
 	return {
 		account = Player.Name,
@@ -47,6 +52,14 @@ const function get_status(): { [string]: any }
 		task = if t1 then t1.Name else nil,
 		step = if t2 then t2.Name else nil,
 		preset = State.ActiveConfig,
+
+		honey = if stats then stats.Honey.Value else nil,
+		bag = if stats then stats.Pollen.Value else nil,
+		capacity = if stats then stats.Capacity.Value else nil,
+		disconnected = if message ~= "" then message else nil,
+		stuck_tries = stall.Tries,
+		stuck_total = stall.Stalls,
+		skipped_tasks = stall.Skipped,
 	}
 end
 
@@ -89,6 +102,18 @@ const function start()
 		status = get_status,
 		list_presets = Profiles.ListConfigs,
 		load_preset = Profiles.LoadConfig,
+
+		log = function(count)
+			return assert(State.Console).Recent(count)
+		end,
+		tasks = function()
+			const tasks = {}
+			for _, entry in Manager.Queue do
+				tasks[entry.Name] = true
+			end
+			return tasks
+		end,
+		skip = Stall.Skip,
 	})
 
 	local next_status = 0

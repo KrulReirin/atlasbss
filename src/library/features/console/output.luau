@@ -5,6 +5,7 @@ const Serializer = require("@s/utils/leopard-syn")
 const Prefabs = require("@s/library/features/console/prefabs")
 
 const MAX_LOG_ROWS = 30
+const MAX_HISTORY = 200
 const INFO_COLOR = Color3.new(1, 1, 1)
 const WARN_COLOR = Color3.fromRGB(255, 230, 30)
 const ERROR_COLOR = Color3.fromRGB(255, 0, 0)
@@ -26,6 +27,7 @@ const function format_values(...: unknown): string
 end
 
 return function(box: ScrollingFrame, layout: UIListLayout)
+	const history: { string } = {}
 	const label_pool: { TextLabel } = {}
 	const log_queue: { TextLabel } = {}
 
@@ -139,6 +141,13 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 		const timestamp = `[{os.date("%X")}] [{message_type}] `
 		const lines = format_values(...):split("\n")
 		lines[1] = timestamp .. lines[1]
+
+		const plain = string.gsub(table.concat(lines, "\n"), "</?font[^>]*>", "")
+		table.insert(history, plain)
+		if #history > MAX_HISTORY then
+			table.remove(history, 1)
+		end
+
 		append_lines(lines, color)
 	end
 
@@ -219,5 +228,10 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 		Error = function(...) print("Error", ERROR_COLOR, ...) end,
 		Table = table_print,
 		Status = status,
+
+		--- The last lines as plain text, oldest first, and what is being done now
+		Recent = function(count: number): ({ string }, string?)
+			return table.move(history, math.max(1, #history - count + 1), #history, 1, {}), status_text
+		end,
 	}
 end

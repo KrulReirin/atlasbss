@@ -25,6 +25,10 @@ export type Host = {
 	status: () -> { [string]: any },
 	list_presets: () -> { string },
 	load_preset: (string) -> (boolean, string?),
+
+	log: (number) -> ({ string }, string?),
+	tasks: () -> { [string]: any },
+	skip: (string, number) -> (),
 }
 
 const ROOT = "atlas_mcp"
@@ -200,6 +204,21 @@ function Ops.load_preset(host, args)
 	const ok, err = host.load_preset(args.name)
 	need(ok, err or "could not load the preset")
 	return { loaded = args.name }
+end
+
+function Ops.get_log(host, args)
+	const count = if type(args.lines) == "number" and is_finite(args.lines) then math.clamp(args.lines // 1, 1, 200) else 40
+	const lines, doing = host.log(count)
+	return { lines = lines, doing = doing }
+end
+
+--- Seconds 0 lets the task run again.
+function Ops.skip_task(host, args)
+	need(type(args.task) == "string" and host.tasks()[args.task] ~= nil, `no task named {args.task}`)
+	const seconds = if args.seconds == nil then 600 else args.seconds
+	need(type(seconds) == "number" and seconds >= 0 and seconds <= 86400, "seconds must be from 0 to 86400")
+	host.skip(args.task, seconds)
+	return { task = args.task, seconds = seconds }
 end
 
 const function ensure_folder(host: Host, path: string)
