@@ -44,6 +44,8 @@ for _, file in fs.readDir(DIR) do
 	end
 end
 assert(seen > 0, "no OnComplete found: the game changed how it takes items")
+assert(not Core.TakesItems("X", { { NPC = "X", Tasks = { { Type = "Give Presents" } } } }), "only counts")
+
 -- Presents: the best ornament for the hive colour first, each NPC once, and never a second choice
 -- while the best one is only out of reach for a moment.
 local ALL = { "BuckoBeeTranslated", "RileyBeeTranslated", "StickBugTranslated" }
@@ -81,5 +83,10 @@ for _, mode in { "Blue Hive", "Red Hive", "White Hive" } do
 	end
 	assert(count == 12, count)
 end
+-- Opening a dialog cancels the claim task and the menus task finishes it, so the choice must be left
+-- with that file before the button is pressed; an argument would be lost.
+local claim = fs.readFile("src/tasks/main/7.claim.luau")
+local want = claim:find('WantOption("Give Present")', 1, true)
+assert(want and want < claim:find('Button("NPCs"', 1, true), "choice not left before opening the dialog")
 print(`claim: all passed ({seen} hand-over types seen)`)
 process.exit(0)

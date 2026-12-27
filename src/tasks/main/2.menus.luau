@@ -25,8 +25,19 @@ const STALL_COOLDOWN = 15
 
 local next_dialog, next_match = 0, 0
 
---wanted: text of an option to choose whenever the dialog offers it
-const function DoDialog(wanted: string?): boolean
+-- Opening a dialog freezes the player, which cancels the task that opened it; this file's own task
+-- then finishes the dialog. So the option to choose is left here instead of being passed along.
+const WANTED_SECONDS = 20
+local wanted_option: string?
+local wanted_until = 0
+
+--- Choose the option with this text in the dialog that is opened next.
+const function WantOption(text: string)
+	wanted_option = text
+	wanted_until = os.clock() + WANTED_SECONDS
+end
+
+const function DoDialog(): boolean
 	const rbc = false --todo rbc:  quests.rbc and os.clock() - quests.rbc < 0.1
 	local cancel = not rbc
 	local first = rbc
@@ -34,6 +45,7 @@ const function DoDialog(wanted: string?): boolean
 	local last_text = Dialog.TextBox.Text
 	local last_options = Options.Visible
 	local last_change = os.clock()
+	local chosen = false
 
 	--[[ if
 		rbc
@@ -90,10 +102,16 @@ const function DoDialog(wanted: string?): boolean
 				end
 			end
 
-			if wanted then
+			const wanted = wanted_option
+			if wanted and os.clock() < wanted_until then
 				for _, v in Options:GetChildren() do
 					if v:IsA("TextButton") and v.Visible and string.find(v.Text, wanted, 1, true) then
 						option = v
+						if not chosen then
+							chosen = true
+							const console = assert(State.Console)
+							console.Log("Chose:", v.Text)
+						end
 						break
 					end
 				end
@@ -117,6 +135,7 @@ const function DoDialog(wanted: string?): boolean
 		end
 	end
 
+	wanted_option = nil
 	return true
 end
 
@@ -206,4 +225,5 @@ Manager.EnabledTasks.menus = true
 return {
 	Dialog = Dialog,
 	DoDialog = DoDialog,
+	WantOption = WantOption,
 }

@@ -162,6 +162,9 @@ Manager.Add("claim", function(context)
 
 	interrupted[name] = nil
 
+	if present then
+		MenuTask.WantOption("Give Present")
+	end
 	Remotes.Button("NPCs", nil, Player, npc)
 	const opened = WaitWhile(function()
 		return not Dialog.Visible
@@ -171,20 +174,7 @@ Manager.Add("claim", function(context)
 		return false
 	end
 
-	const before = (Remotes.Cache() :: any).Eggs.Present or 0
-	if DoDialog(if present then "Give Present" else nil) then
-		if present then
-			const given = WaitWhile(function()
-				return ((Remotes.Cache() :: any).Eggs.Present or 0) >= before
-			end, 5)
-			if given then
-				console.Log("Gave a Present to", name)
-			else
-				console.Error(name, "did not take the Present")
-				next_check = 0
-				return false
-			end
-		end
+	if DoDialog() then
 		console.Log("Talked to", name)
 		blocked_until[name] = os.clock() + 60
 	end

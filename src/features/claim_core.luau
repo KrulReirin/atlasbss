@@ -15,7 +15,8 @@ const function TakesItems(npc: string, active: { Quest }): boolean
 	for _, quest in active do
 		if quest.NPC and SettingName(quest.NPC) == SettingName(npc) then
 			for _, quest_task in quest.Tasks do
-				if string.find(quest_task.Type, "Give", 1, true) then
+				--"Give Presents" only counts Presents already given
+				if quest_task.Type ~= "Give Presents" and string.find(quest_task.Type, "Give", 1, true) then
 					return true
 				end
 			end
