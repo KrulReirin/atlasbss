@@ -8,7 +8,7 @@ const Blocked = require("@s/movement/pathfinding/route_rules")
 const Access = require("@s/movement/pathfinding/access")
 const CanUseJumpLinks = require("@s/movement/pathfinding/access_core").CanUseJumpLinks
 const RunCustomPath = require("@s/movement/pathfinding/paths")
-const GetGliderRoute = require("@s/movement/pathfinding/glide").GetRoute
+const Glider = require("@s/movement/pathfinding/glide")
 
 const FindNodesModule = require("@s/movement/pathfinding/find_nodes")
 const FindNodes = FindNodesModule.Find
@@ -145,7 +145,7 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 		then require("@s/movement/pathfinding/draw_route")
 		else nil
 
-	const path = if StateConfig.glider then GetGliderRoute(root.Position, walk_path) else walk_path
+	const path = if StateConfig.glider then Glider.GetRoute(root.Position, walk_path) else walk_path
 	const overlay = if draw_route then draw_route.Draw(root.Position, path) else nil
 	local success = true
 
@@ -198,6 +198,10 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 	end
 
 	humanoid:Move(Vector3.zero, false)
+
+	if not success and path ~= walk_path and not Stopped(humanoid) then
+		Glider.Pause(20)
+	end
 
 	if draw_route then
 		draw_route.Clear(overlay)

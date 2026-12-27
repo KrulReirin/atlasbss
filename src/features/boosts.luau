@@ -49,8 +49,14 @@ const function HoldField(): string?
 	return if Core.Hold(running_boosts(), workspace:GetServerTimeNow(), field) then field else nil
 end
 
+const function Signature(): string
+	return Core.Signature(running_boosts())
+end
+
 return {
 	BagWatch = Core.BagWatch,
+	WaitForConvert = Core.WaitForConvert,
+	Signature = Signature,
 	HoldField = HoldField,
 	DelayConvert = DelayConvert,
 	FarmField = FarmField,

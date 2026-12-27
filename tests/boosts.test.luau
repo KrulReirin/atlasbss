@@ -93,13 +93,26 @@ for t = 1, 60 do
 	table.insert(rising, { t, 50 + t * 20 })
 	table.insert(falling, { t, 1400 - t })
 	table.insert(empty, { t, 40 })
-	table.insert(flowing, { t, 1400 - t % 3 }) -- at the limit, drained a little and refilled
+	table.insert(flowing, { t, 1400 - t % 3 }) -- full: drained a little and refilled, nothing real comes in
 end
 assert(blocked_after(rising) == nil, "past the shown capacity but still filling")
 assert(blocked_after(empty) == nil, "no pollen because of an errand, bag not full")
-assert(blocked_after(flowing) == nil, "full, but pollen still comes in")
+local wiggle = blocked_after(flowing)
+assert(wiggle and wiggle <= 10, "a wiggle of 0.1% is not filling")
 local at = blocked_after(falling)
 assert(at and at <= 10, "a full bag must convert within 10 seconds")
+
+-- A booster is pressed with an empty bag, but never waits longer than ten minutes.
+assert(Core.WaitForConvert(3200, 300, 0), "a bag to convert first")
+assert(not Core.WaitForConvert(0, 300, 0), "just converted")
+assert(not Core.WaitForConvert(3200, 300, 601), "waited long enough")
+
+-- The signature changes when a boost starts, gains a stack or is renewed, and only then.
+local one = boosts({ [FLOWER] = { stacks = 1, left = 700 } })
+assert(Core.Signature({}) ~= Core.Signature(one))
+assert(Core.Signature(one) == Core.Signature(boosts({ [FLOWER] = { stacks = 1, left = 700 } })))
+assert(Core.Signature(one) ~= Core.Signature(boosts({ [FLOWER] = { stacks = 2, left = 700 } })))
+assert(Core.Signature(one) ~= Core.Signature(boosts({ [FLOWER] = { stacks = 1, left = 900 } })))
 
 print("boosts: all passed")
 process.exit(0)

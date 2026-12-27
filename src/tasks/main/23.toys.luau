@@ -11,6 +11,8 @@ const Shops = require("@s/movement/shops")
 
 const Remotes = require("@s/remotes")
 const Toys = require("@s/features/toys")
+const Boosts = require("@s/features/boosts")
+const Player = require("@s/services").LocalPlayer
 
 local next_wake, next_wealth_wake = 0, 0
 local gummy_platform: BasePart?
@@ -28,6 +30,19 @@ const function toy_failed(name: string)
 	const wait = math.min(60 * 2 ^ (times - 1), longest)
 	retry_at[name] = os.clock() + wait
 	assert(State.Console).Warn(`Could not use {name}, next try in {wait} seconds`)
+end
+
+--a boost is wasted while a full bag is converted, so press a booster right after converting
+const booster_ready_at: { [string]: number? } = {}
+
+const function booster_waits(name: string): boolean
+	if not StateConfig.convert_after_boost or not StateConfig.convert_honey then
+		return false
+	end
+	const since = booster_ready_at[name] or os.clock()
+	booster_ready_at[name] = since
+	const stats = Player.CoreStats
+	return Boosts.WaitForConvert(stats.Pollen.Value, stats.Capacity.Value, os.clock() - since)
 end
 
 const function reset_failures()
@@ -103,8 +118,14 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 
 		if toy and platform then
 			const remaining = math.max(Toys.GetCooldown(name, toy, data), (retry_at[name] or 0) - os.clock())
+			const booster = config_key == "boosters_enabled"
 			if remaining > 0 then
 				cooldown = math.min(cooldown, remaining)
+				if booster then
+					booster_ready_at[name] = nil
+				end
+			elseif booster and booster_waits(name) then
+				cooldown = math.min(cooldown, 3)
 			else
 				ready[name] = {
 					Instance = toy,

@@ -497,7 +497,13 @@ const function Glide(target: Vector3): boolean
 	return wait_until_can_jump(humanoid, 2) and Walk.WalkTo(humanoid, root, target, 4, false)
 end
 
+--- Routes go without the glider for a while, so that a new try does not repeat the same missed flight.
+const function Pause(seconds: number)
+	disabled_until = math.max(disabled_until, os.clock() + seconds)
+end
+
 return {
+	Pause = Pause,
 	GetRoute = GetRoute,
 	Glide = Glide,
 }

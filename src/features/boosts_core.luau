@@ -102,21 +102,46 @@ const function DelayConvert(pollen_bonus: Buckets, now: number, field: string?, 
 end
 
 const FULL_SECONDS = 6
+-- A full bag still wiggles by a few pollen; filling is at least this much.
+const RISE = 1.002
 
 --- Tells when the bag takes no more pollen: past its capacity and not risen for a few seconds. The capacity in
 --- the game's stats leaves out field and colour bonuses, so passing it alone does not mean full.
 const function BagWatch(): (pollen: number, capacity: number, now: number) -> boolean
 	local last, rose_at = 0, 0
 	return function(pollen, capacity, now)
-		if pollen > last or pollen < capacity then
+		if pollen > last * RISE or pollen < capacity then
 			rose_at = now
+			last = pollen
 		end
-		last = pollen
+		last = math.min(last, pollen)
 		return now - rose_at >= FULL_SECONDS
 	end
 end
 
+const FRESH_WAIT_SECONDS = 600
+
+--- Whether a ready field booster waits for the next convert, so that its boost starts with an empty bag.
+--- `waited` is how long it has been ready; it never waits forever.
+const function WaitForConvert(pollen: number, capacity: number, waited: number): boolean
+	return pollen > capacity and waited < FRESH_WAIT_SECONDS
+end
+
+--- Changes whenever a field boost starts or gains a stack.
+const function Signature(pollen_bonus: Buckets): string
+	const parts = {}
+	for tag, bucket in pollen_bonus do
+		for _, modifier in bucket.Mods do
+			table.insert(parts, `{tag}{modifier.Combo}@{modifier.Start}`)
+		end
+	end
+	table.sort(parts)
+	return table.concat(parts, ";")
+end
+
 return {
+	Signature = Signature,
+	WaitForConvert = WaitForConvert,
 	BagWatch = BagWatch,
 	DelayConvert = DelayConvert,
 	FromTiles = FromTiles,
