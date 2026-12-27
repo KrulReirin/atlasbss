@@ -46,6 +46,12 @@ const function on_event(name: string, t: unknown): ...unknown
 		const field_bucket = Fields[field]
 
 		if field_bucket then
+			local asset_id = icon_id_cache[icon]
+			if asset_id == nil then
+				asset_id = Core.AssetId(icon) or false
+				icon_id_cache[icon] = asset_id
+			end
+
 			local bucket1: Types.TokenBucket
 			local bucket2: Types.TokenBucket?
 
@@ -58,12 +64,6 @@ const function on_event(name: string, t: unknown): ...unknown
 				target_bucket[id] = pos
 				bucket1 = target_bucket
 			else
-				local asset_id = icon_id_cache[icon]
-				if asset_id == nil then
-					asset_id = Core.AssetId(icon) or false
-					icon_id_cache[icon] = asset_id
-				end
-
 				const buff_name = buff_tokens[icon]
 				if asset_id and Core.IsPriority(StateConfig.priority_tokens, asset_id) then
 					const prio_bucket = field_bucket.PriorityToken
@@ -93,6 +93,11 @@ const function on_event(name: string, t: unknown): ...unknown
 				End = clock() + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
+
+				Pos = pos,
+				Field = field,
+				Asset = asset_id or nil,
+				Rainbow = rainbow,
 			}
 		end
 

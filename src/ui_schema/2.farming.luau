@@ -97,6 +97,9 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Farm Digital Duped Tokens", "duped_tokens", false, { Settings = "duped_tokens_open" }),
 
 			UI.Switch("Farm Honey Tokens", "honey_tokens", false),
+			UI.Switch("Smart Targets", "smart_targets", false, {
+				Tooltip = "Walks to whatever adds the most pollen per second: tokens, petals, bubbles and leaves",
+			}),
 			UI.Dropdown("Priority Tokens", "priority_tokens", Tokens.Names(), nil, { Multiple = true }),
 		}, { Enabled = true }),
 

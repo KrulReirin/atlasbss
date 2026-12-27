@@ -20,6 +20,11 @@ export type Token = {
 	read End: number,
 	read Bucket1: TokenBucket,
 	read Bucket2: TokenBucket?,
+
+	read Pos: Vector3,
+	read Field: string,
+	read Asset: number?,
+	read Rainbow: boolean?,
 }
 export type TokenBucket = { [number]: Vector3? } | { [number]: BuffToken? }
 
