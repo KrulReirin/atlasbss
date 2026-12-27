@@ -363,6 +363,7 @@ export type StateConfig = {
 	printer: boolean,
 	printer_eggs: { [string]: boolean? },
 	prog: boolean,
+	prog_materials: { [string]: boolean? },
 	dapper: boolean,
 	dapper_slots: number,
 	bq_del: boolean,

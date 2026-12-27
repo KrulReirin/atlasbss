@@ -146,10 +146,25 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 	}),
 
 	UI.Folder("Progression", {
-		UI.Label("Documentation and hive features are not done yet"),
-		UI.Label("Default route is blue."),
+		UI.Label("Buys gear, hive slots and basic eggs in order. Route: blue."),
 
 		UI.Switch("Auto Progression", "prog", false),
+		UI.Dropdown("Allowed Materials", "prog_materials", {
+			"Blueberry",
+			"SunflowerSeed",
+			"Pineapple",
+			"MoonCharm",
+			"Stinger",
+			"Gumdrops",
+			"SoftWax",
+			"RoyalJelly",
+			"BlueExtract",
+			"RedExtract",
+			"Oil",
+			"Enzymes",
+			"Glue",
+			"Glitter",
+		}, nil, { Multiple = true }),
 		UI.TextBox("Import Route", "prog_import", nil, { Clear = true, Width = 200 }),
 		UI.Button("Export Route", "prog_export"),
 		UI.Button("Reset Route", "prog_reset"),
