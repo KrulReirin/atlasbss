@@ -3,6 +3,7 @@ const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
 const Player = require("@s/services").LocalPlayer
 
+const Bubble = require("@s/listeners/functions/bubbles_core")
 const State = require("@s/state")
 const Context = State.Context
 
@@ -122,19 +123,12 @@ const function on_event(name: string, t: unknown): ...unknown
 		end
 	elseif name == "Bubble" then
 		const data = t :: Types.BubbleEventData
-		const action = data.Action
+		const track = StateConfig.bubbles
+			or StateConfig.pop_star
+			or StateConfig.face_bubbles
+			or StateConfig.face_gbubbles
 
-		if action == "Pop" then
-			Bubbles[data.ID] = nil
-		elseif
-			action == "Spawn"
-			and (StateConfig.bubbles or StateConfig.pop_star or StateConfig.face_bubbles or StateConfig.face_gbubbles)
-		then
-			Bubbles[data.ID] = {
-				Position = data.Pos,
-				Gold = data.Gold,
-			}
-
+		if Bubble.Apply(Bubbles, data, clock(), track) then
 			EnabledTasks.bubbles = true
 			CancelTask2("bubbles")
 		end

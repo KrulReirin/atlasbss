@@ -10,6 +10,9 @@ const GetBuffInfo = require("@s/remotes").GetBuffInfo
 const GetField = require("@s/tasks/farm/get_field")
 const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
+const Reachable = require("@s/listeners/functions/bubbles_core").Reachable
+
+const RANGE = 8.5
 
 Manager.Add("bubbles", function(context)
 	if not next(Bucket) then
@@ -32,6 +35,9 @@ Manager.Add("bubbles", function(context)
 	const root = State.Root
 	const start_pos = root.Position
 
+	const speed = State.Humanoid.WalkSpeed
+	const now = os.clock()
+
 	local id
 	local nearest, nearestd
 
@@ -48,6 +54,7 @@ Manager.Add("bubbles", function(context)
 
 		if
 			nearestd and distance >= nearestd
+			or not Reachable(data.End, now, math.sqrt(distance) - RANGE, speed)
 			or not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then
@@ -59,6 +66,6 @@ Manager.Add("bubbles", function(context)
 		nearestd = distance
 	end
 
-	return if nearest and id then FarmParticle(nearest, 8.5, Bucket, id, true) else true
+	return if nearest and id then FarmParticle(nearest, RANGE, Bucket, id, true) else true
 end, true, { "Loot" })
 return nil
