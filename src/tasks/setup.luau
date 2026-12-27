@@ -8,10 +8,15 @@ require("@s/tasks/tabs/10.config")
 
 -- main
 require("@s/tasks/main/2.menus")
+require("@s/tasks/main/7.claim")
 require("@s/tasks/main/13.sprouts")
 require("@s/tasks/main/15.passives")
+require("@s/tasks/main/17.planters")
+require("@s/tasks/main/19.mondo")
+require("@s/tasks/main/21.mobs")
 require("@s/tasks/main/23.toys")
 require("@s/tasks/main/30.follow")
+require("@s/tasks/main/37.quests")
 require("@s/tasks/main/39.setfield")
 
 -- farm

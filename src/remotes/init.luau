@@ -15,6 +15,13 @@ const StatTools2 = require(ReplicatedStorage.StatTools)
 const BuffTile = require(ReplicatedStorage.Gui.TileDisplay.BuffTile)
 const ClientMonsterTools = require(ReplicatedStorage.ClientMonsterTools)
 const LocalPlanters = require(ReplicatedStorage.LocalPlanters).CheckForNearbyHarvestablePlanters
+const PlanterTypes = require(ReplicatedStorage.PlanterTypes).GetTypes()
+
+const NectarFields: { [string]: { string } } = {}
+for name, data in require(ReplicatedStorage.NectarTypes).GetTypes() do
+	NectarFields[name] = data.Fields
+end
+
 const IsBeesmas = Services.ReplicatedFirst.IsBeesmas.Value
 
 const CameraTools = require(ReplicatedStorage.CameraTools)
@@ -135,6 +142,12 @@ const function QuestProgress(
 	)
 end
 
+--"Exclamation" when the NPC has a quest to give or to take back
+const NPCs = require(ReplicatedStorage.NPCs)
+const function GetNPCAlert(npc: string, data: Types.ClientStatCache): string?
+	return SecureCall(NPCs.GetAlertType, ReplicatedStorage.NPCs, npc, data)
+end
+
 const function CreateLocalFlyingEntity(
 	id: number,
 	pos: Vector3?,
@@ -160,6 +173,7 @@ return {
 	IsPlayerFrozen = IsPlayerFrozen,
 	IsGateOpen = IsGateOpen,
 	IsMobReady = IsMobReady,
+	GetNPCAlert = GetNPCAlert,
 
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,
@@ -168,6 +182,8 @@ return {
 
 	--for planters upvalue
 	LocalPlanters = LocalPlanters,
+	PlanterTypes = PlanterTypes,
+	NectarFields = NectarFields,
 
 	--for autodig
 	ClickManager = ReplicatedStorage.ClickManager,

@@ -117,8 +117,8 @@ end
 const function WriteConfig(name: string, contents: string?): (boolean, string?)
 	const ok, err = pcall(function()
 		-- stylua: ignore
-		if not isfolder("atlas") then makefolder("atlas") end
-		writefile(`atlas/{name}.json`, contents or Export())
+		if not isfolder("atlas_krul") then makefolder("atlas_krul") end
+		writefile(`atlas_krul/{name}.json`, contents or Export())
 	end)
 
 	return ok, if ok then nil else tostring(err)
