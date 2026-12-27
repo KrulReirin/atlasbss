@@ -100,7 +100,42 @@ const function WantedMobs(priority: { { Type: string, MonsterType: string? } }):
 	return wanted
 end
 
+-- "In Mushroom Field" -> "Mushroom Field". Other tags ("Treat", "Ability") are not about a place.
+const function TokenField(tag: any): string?
+	return if type(tag) == "string" then string.match(tag, "^In (.+ .+)$") else nil
+end
+
+-- How many plain Treats the active quests still need, never more than we hold. Rare treats are never used.
+const function TreatsToFeed(priority: { { Type: string, Progress: { number }? } }, held: number?): number
+	local needed = 0
+	for _, quest in priority do
+		const progress = quest.Progress
+		if quest.Type == "Feed" and progress then
+			needed = math.max(needed, math.ceil((progress[3] or 0) - (progress[2] or 0)))
+		end
+	end
+	return math.min(needed, held or 0)
+end
+
+-- Position of the lowest level bee, as numbers.
+const function LowestBee(honeycomb: { [string]: { [string]: any } }): (number?, number?)
+	local best_x, best_y, best_level
+	for column, cells in honeycomb do
+		for row, cell in cells do
+			if type(cell) == "table" and cell.Type and (not best_level or (cell.Lvl or 1) < best_level) then
+				best_x = tonumber(string.sub(column, 2))
+				best_y = tonumber(string.sub(row, 2))
+				best_level = cell.Lvl or 1
+			end
+		end
+	end
+	return best_x, best_y
+end
+
 return {
+	LowestBee = LowestBee,
+	TokenField = TokenField,
+	TreatsToFeed = TreatsToFeed,
 	ColorField = ColorField,
 	PickField = PickField,
 	WantedMobs = WantedMobs,

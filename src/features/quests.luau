@@ -2,6 +2,7 @@ const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 const FieldNames = require("@s/movement/field").FieldNames
 const Items = require("@s/listeners/state").Items
+const Core = require("@s/features/quests_core")
 
 const SecureCall = require("@s/remotes/secure_call")
 const ReplicatedStorage = require("@s/services").ReplicatedStorage
@@ -88,7 +89,11 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 			return "Rage"
 		elseif StateConfig.quest_planters and task_info.Tag and string.find(task_info.Tag, "Planter", 1, true) then
 			return "Planter Tokens"
+		elseif StateConfig.quest_pollen and Core.TokenField(task_info.Tag) then
+			return "Field Tokens"
 		end
+	elseif task_info.Type == "Feed Treats" then
+		return if StateConfig.quest_feed_bees then "Feed" else nil
 	elseif task_info.Type == "Use Toy" then
 		return if StateConfig.quest_toys then "Toy" else nil
 	elseif task_info.Type == "Match Pairs" then
@@ -228,6 +233,14 @@ const function Refresh()
 						end
 
 						table.insert(list, quest)
+					elseif quest_type == "Field Tokens" then
+						const field = Core.TokenField(task_info.Tag)
+						if field and FieldNames[field] then
+							quest.Type2 = "Field"
+							quest.Field = field
+							quest.NPC = quest_data.NPC
+							table.insert(list, quest)
+						end
 					elseif quest_type == "Duped" then
 						const field = Items.CorruptedField
 						if not field then
@@ -262,6 +275,7 @@ const function Refresh()
 						or quest_type == "Share"
 						or quest_type == "RJ"
 						or quest_type == "Donate"
+						or quest_type == "Feed"
 					then
 						quest.Progress = task_prog
 						table.insert(priority, quest)

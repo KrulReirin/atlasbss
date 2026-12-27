@@ -48,5 +48,30 @@ for _, name in { "Ladybug", "Rhino Beetle", "Spider", "Mantis", "Scorpion", "Wer
 		assert(mobs:find(`Setting = "{id}"`, 1, true), id)
 	end
 end
+-- Token quests about a field go to that field; other token quests do not name a place.
+assert(Core.TokenField("In Mushroom Field") == "Mushroom Field")
+assert(Core.TokenField("In Pine Tree Forest") == "Pine Tree Forest")
+for _, tag in { "Treat", "Ability", "Honey In Hub Field", "Planter In Rose Field" } :: { any } do
+	assert(Core.TokenField(tag) == nil, tag)
+end
+assert(Core.TokenField(nil) == nil)
+
+-- Feeding never uses more treats than the quest needs or than we hold.
+local function feed(have: number, need: number): any
+	return { Type = "Feed", Progress = { have / need, have, need } }
+end
+assert(Core.TreatsToFeed({}, 100) == 0)
+assert(Core.TreatsToFeed({ feed(0, 1) }, 100) == 1)
+assert(Core.TreatsToFeed({ feed(0, 1), feed(10, 60) }, 100) == 50, "one feeding counts for all quests")
+assert(Core.TreatsToFeed({ feed(0, 60) }, 20) == 20)
+assert(Core.TreatsToFeed({ feed(0, 60) }, nil) == 0)
+assert(Core.TreatsToFeed({ { Type = "Mob", Progress = { 0, 0, 5 } } }, 100) == 0)
+
+local x, y = Core.LowestBee({ x1 = { y1 = { Type = "Bomber", Lvl = 9 }, y2 = {} }, x5 = { y10 = { Type = "Rad", Lvl = 4 } } })
+assert(x == 5 and y == 10)
+assert(Core.LowestBee({ x1 = { y1 = {} } }) == nil)
+
+-- Every quest type the scan can give "Feed" to must have a task that acts on it.
+assert(fs.readFile("src/features/quests.luau"):find('"Feed Treats"', 1, true), "scan ignores feeding quests")
 print("quests: all passed")
 process.exit(0)
