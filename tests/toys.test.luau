@@ -1,5 +1,6 @@
 -- lune run tests/toys.test.luau
 -- "Auto Boosters" must use exactly the free field boosters that are allowed and ready.
+-- A toy that cannot be reached must not be tried again and again.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local luau = require("@lune/luau")
@@ -9,21 +10,22 @@ local BOOSTERS = { "Field Booster", "Blue Field Booster", "Red Field Booster" }
 local source = fs.readFile("src/tasks/main/23.toys.luau")
 source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
 
-local function run(values: { [string]: any }, cooldowns: { [string]: number }): { [string]: number }
+local function run(values: { [string]: any }, cooldowns: { [string]: number }, seconds: number?): { [string]: number }
 	local used, step = {}, nil
+	local now = 1
 	local platform = { Position = vector.create(1, 0, 0), IsA = function() return true end }
 	local toy = { FindFirstChild = function() return platform end }
 
 	local modules = {
 		["@s/core/manager"] = { Add = function(_, fn) step = fn end, Cancel = function() end },
-		["@s/state"] = { Root = { Position = vector.create(0, 0, 0) } },
+		["@s/state"] = { Task1 = {}, Root = { Position = vector.create(0, 0, 0) } },
 		["@s/core/config"] = { State = values, Values = values, OnChange = function() end, Set = function() end },
 		["@s/movement/pathfinding"] = { GetPath = function() return {} end },
 		["@s/movement/shops"] = { GummyBearShop = vector.create(9999, 0, 0) },
 		["@s/remotes"] = { Cache = function() return {} end },
 		["@s/features/toys"] = {
 			GetCooldown = function(name) return cooldowns[name] or 0 end,
-			DoToy = function(name) used[name] = (used[name] or 0) + 1 return true end,
+			DoToy = function(name) used[name] = (used[name] or 0) + 1 return seconds == nil end,
 		},
 	}
 	-- vector has no Magnitude field: use the real type's subtraction through a small wrapper
@@ -33,11 +35,14 @@ local function run(values: { [string]: any }, cooldowns: { [string]: number }): 
 		environment = {
 			require = function(name) return modules[name] or {} end,
 			workspace = { Toys = { FindFirstChild = function() return toy end } },
-			vector = vector, math = math, os = { clock = function() return 1 end },
+			vector = vector, math = math, os = { clock = function() return now end },
 			next = next, assert = assert,
 		},
 	})()
-	step({}, nil)
+	for t = 1, seconds or 1 do
+		now = t
+		step({}, nil)
+	end
 	return used
 end
 
@@ -61,6 +66,13 @@ for mask = 0, 7 do
 			end
 		end
 	end
+end
+
+-- one hour of failing: about 7 tries, not 3600, and the first retry comes soon
+local tries = run({ toys_enabled = true, dispenser_strawberry = true }, {}, 3600)["Strawberry Dispenser"] or 0
+if tries < 3 or tries > 10 then
+	print(`toys: an unreachable toy was tried {tries} times in one hour`)
+	failed += 1
 end
 
 print(if failed == 0 then "toys: ok" else `toys: {failed} wrong`)
