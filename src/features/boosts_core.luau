@@ -101,7 +101,23 @@ const function DelayConvert(pollen_bonus: Buckets, now: number, field: string?, 
 	return not blessing_left or blessing_left > boost.Left + CONVERT_SECONDS
 end
 
+const FULL_SECONDS = 6
+
+--- Tells when the bag takes no more pollen: past its capacity and not risen for a few seconds. The capacity in
+--- the game's stats leaves out field and colour bonuses, so passing it alone does not mean full.
+const function BagWatch(): (pollen: number, capacity: number, now: number) -> boolean
+	local last, rose_at = 0, 0
+	return function(pollen, capacity, now)
+		if pollen > last or pollen < capacity then
+			rose_at = now
+		end
+		last = pollen
+		return now - rose_at >= FULL_SECONDS
+	end
+end
+
 return {
+	BagWatch = BagWatch,
 	DelayConvert = DelayConvert,
 	FromTiles = FromTiles,
 	Hold = Hold,

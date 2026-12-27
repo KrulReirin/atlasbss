@@ -50,6 +50,7 @@ const function HoldField(): string?
 end
 
 return {
+	BagWatch = Core.BagWatch,
 	HoldField = HoldField,
 	DelayConvert = DelayConvert,
 	FarmField = FarmField,

@@ -78,5 +78,28 @@ assert(not Core.Hold(from, 1690, FLOWER), "nearly over")
 assert(not Core.Hold(from, 1000, PINE))
 assert(not Core.Hold(boosts({ [PINE] = { stacks = 1, left = 800 } }), 1000, PINE), "one stack does not hold errands")
 
+-- A bag that takes no more pollen must not wait for the boost to end (2026-12-28: 95 s with nothing earned).
+local function blocked_after(rows: { { number } }): number?
+	local watch = Core.BagWatch()
+	for _, row in rows do
+		if watch(row[2], 100, row[1]) then
+			return row[1]
+		end
+	end
+	return nil
+end
+local rising, falling, empty, flowing = {}, {}, {}, {}
+for t = 1, 60 do
+	table.insert(rising, { t, 50 + t * 20 })
+	table.insert(falling, { t, 1400 - t })
+	table.insert(empty, { t, 40 })
+	table.insert(flowing, { t, 1400 - t % 3 }) -- at the limit, drained a little and refilled
+end
+assert(blocked_after(rising) == nil, "past the shown capacity but still filling")
+assert(blocked_after(empty) == nil, "no pollen because of an errand, bag not full")
+assert(blocked_after(flowing) == nil, "full, but pollen still comes in")
+local at = blocked_after(falling)
+assert(at and at <= 10, "a full bag must convert within 10 seconds")
+
 print("boosts: all passed")
 process.exit(0)

@@ -9,7 +9,7 @@ const Shops = require("@s/movement/shops")
 const Materials = require("@s/features/materials").Run
 const FindField = require("@s/movement/field").Find
 const Equip = require("@s/features/equipment").Equip
-const DelayConvert = require("@s/features/boosts").DelayConvert
+const Boosts = require("@s/features/boosts")
 const Move = require("@s/movement").Move
 
 const State = require("@s/state")
@@ -20,6 +20,7 @@ const WaitWhile = Services.WaitWhile
 const RunService = Services.RunService
 const Player = Services.LocalPlayer
 
+const bag_blocked = Boosts.BagWatch()
 local lastfull: number?
 const function get_bag_percentage(): number
 	const pollen = Player.CoreStats.Pollen.Value
@@ -179,8 +180,13 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		return nil
 	end
 
+	const stats = Player.CoreStats
+	--a bag that takes no more pollen: neither a star nor a field boost earns anything now
+	const blocked = bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+
 	if
 		instant
+		and not blocked
 		and (
 			StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
 			or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
@@ -201,7 +207,7 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		elseif instantconvert == "continue" then return end
 	end ]]
 
-	if instant and not converting and DelayConvert() then
+	if instant and not converting and not blocked and Boosts.DelayConvert() then
 		return nil
 	end
 
