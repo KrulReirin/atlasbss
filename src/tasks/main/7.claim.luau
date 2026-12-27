@@ -21,6 +21,7 @@ const RETRY_SECONDS = 600
 
 const blocked_until: { [string]: number? } = {}
 const warned: { [string]: boolean? } = {}
+const interrupted: { [string]: number? } = {}
 local next_check = 0
 
 --active quests with every task done, so the next talk would hand them in
@@ -128,12 +129,16 @@ Manager.Add("claim", function(context)
 
 	if not Reach(platform.Position, npc.Name) then
 		if context.Cancelled then
-			blocked_until[name] = nil
+			const times = (interrupted[name] or 0) + 1
+			interrupted[name] = times
+			blocked_until[name] = os.clock() + Core.InterruptedDelay(times)
 		else
 			console.Error("Could not reach", name)
 		end
 		return false
 	end
+
+	interrupted[name] = nil
 
 	Remotes.Button("NPCs", nil, Player, npc)
 	const opened = WaitWhile(function()
@@ -156,6 +161,7 @@ end, nil, { "Passive" })
 const function refresh()
 	next_check = 0
 	table.clear(blocked_until)
+	table.clear(interrupted)
 	const list = StateConfig.quest_claim :: any
 	Manager.Cancel("claim", type(list) == "table" and next(list) ~= nil, State.Task1, "Cancelled", true)
 end

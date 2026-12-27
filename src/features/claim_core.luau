@@ -34,7 +34,14 @@ const function ShouldTalk(
 	return allowed[SettingName(npc)] == true and alert ~= nil and not finishing_takes_items and not blocked
 end
 
+-- Seconds to leave an NPC alone after the walk there was interrupted several times in a row.
+-- One interruption is normal; dying on the way every time must not repeat forever.
+const function InterruptedDelay(times: number): number
+	return if times < 2 then 0 else math.min(600 * 2 ^ (times - 2), 7200)
+end
+
 return {
+	InterruptedDelay = InterruptedDelay,
 	SettingName = SettingName,
 	TakesItems = TakesItems,
 	ShouldTalk = ShouldTalk,

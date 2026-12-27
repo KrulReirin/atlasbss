@@ -23,6 +23,15 @@ assert(not Core.ShouldTalk("Onett", allowed, "Exclamation", true, false), "takes
 assert(not Core.ShouldTalk("Onett", allowed, "Exclamation", false, true), "blocked")
 assert(not Core.ShouldTalk("Mother Bear", allowed, "Exclamation", false, false), "not allowed")
 
+-- walks that keep getting interrupted (dying on the way) must cost less than 1% of the time
+assert(Core.InterruptedDelay(1) == 0)
+local walking, total = 0, 0
+for times = 1, 50 do
+	walking += 20
+	total += 20 + Core.InterruptedDelay(times)
+end
+assert(walking / total < 0.01)
+
 -- Handing in a quest runs each task type's OnComplete, which is where items are taken. Every such
 -- type in the game's own files must be caught, including ones a later update adds.
 local DIR = "bss/scripts/ReplicatedStorage/Quests/TaskTypes"
