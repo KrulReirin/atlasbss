@@ -49,10 +49,14 @@ const NECTARS = { "Comforting", "Motivating", "Satisfying", "Refreshing", "Invig
 
 -- Most useful first, from the pollen bonus and production mods in NectarTypes.
 const PRESETS: { [string]: { string } } = {
-	Blue = { "Comforting", "Motivating", "Refreshing", "Satisfying", "Invigorating" },
+	Blue = { "Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating" },
 	Red = { "Invigorating", "Refreshing", "Motivating", "Satisfying", "Comforting" },
 	White = { "Satisfying", "Comforting", "Motivating", "Refreshing", "Invigorating" },
 }
+
+-- What the full buff of each place in the order is worth for honey, measured with a blue hive.
+const RANK_WEIGHT = { 1, 0.87, 0.75, 0.37, 0.3 }
+const NECTAR_CAP = 24
 
 -- Config stores "Blue Clay Planter"; the game keys planters as "Blue Clay" and "Plenty".
 const function TypeOf(name: string): string
@@ -324,6 +328,78 @@ const function best_for(values: Values, world: World, nectar: string): Action?
 	return best
 end
 
+-- Hours a planter stays in the ground before the settings harvest it.
+const function hours_until_harvest(values: Values, def: Def, speed: number): number
+	local grown = def.MaxGrowth / speed / 3600
+	if values.planters_nectar_harvest_atpercentage then
+		grown *= math.min(1, (values.planters_nectar_harvest_at or 100) / 100)
+	end
+	if values.planters_nectar_harvest_after_time then
+		grown = math.min(grown, values.planters_nectar_time_to_harvest or 2)
+	end
+	return math.max(grown, 0.1)
+end
+
+-- One grown hour gives about one hour of nectar, times the planter's nectar multiplier.
+const function nectar_yield(values: Values, world: World, type_name: string, field: string, nectar: string): (number, number)
+	const def = world.Defs[type_name]
+	if not def then
+		return 0, 1
+	end
+	const speed = GrowthMultiplier(def, field, world.FieldColor[field])
+	const hours = hours_until_harvest(values, def, speed)
+	return hours * speed * (def.NectarMultipliers and def.NectarMultipliers[nectar] or 1), hours
+end
+
+-- The buff grows with (hours / 24) ^ 0.7, so the first hours of a nectar are worth the most.
+const function buff_size(hours: number): number
+	return (math.clamp(hours, 0, NECTAR_CAP) / NECTAR_CAP) ^ 0.7
+end
+
+-- The planter and field that add the most buff per hour in the ground, over all wanted nectars.
+const function best_value(values: Values, world: World, order: { { Name: string } }): Action?
+	const allowed = values.planters_nectar_allowed_planters or {}
+	const any_allowed = next(allowed) ~= nil
+	const blocked_fields = values.planters_nectar_fields_bl or {}
+
+	local best: Action?
+	local best_score = 0
+
+	for rank, entry in order do
+		const fields = world.NectarFields[entry.Name] or {}
+		local hours = world.NectarHours[entry.Name] or 0
+		for _, planted in world.Planted do
+			if planted.Field and table.find(fields, planted.Field) then
+				hours += (nectar_yield(values, world, planted.Type, planted.Field, entry.Name))
+			end
+		end
+
+		for type_name, def in world.Defs do
+			if not (if any_allowed then allowed[DisplayName(type_name)] == true else def.Reusable == true) then
+				continue
+			end
+			for _, field in fields do
+				if blocked_fields[field] or not can_plant(world, type_name, field) then
+					continue
+				end
+
+				const gain, time = nectar_yield(values, world, type_name, field, entry.Name)
+				const score = (RANK_WEIGHT[rank] or 0.3) * (buff_size(hours + gain) - buff_size(hours)) / time
+				const wins = score > best_score
+					or best
+						and score == best_score
+						and `{type_name}|{field}` < `{best.Type}|{best.Field}`
+				if wins then
+					best_score = score
+					best = { Kind = "plant", Type = type_name, Field = field }
+				end
+			end
+		end
+	end
+
+	return best
+end
+
 const function nectar(values: Values, world: World): Action?
 	for _, planted in world.Planted do
 		if is_ready(values, "planters_nectar_", world, planted) then
@@ -344,26 +420,17 @@ const function nectar(values: Values, world: World): Action?
 		end
 	end
 
-	-- Nectars below their minimum with nothing growing come first, then the least covered ones.
+	-- Nectars below their minimum with nothing growing come first, then whatever adds the most buff.
 	const order = nectar_order(values)
-	const ranked = {}
-	for index, entry in order do
-		const hours = world.NectarHours[entry.Name] or 0
-		const count = growing[entry.Name] or 0
-		const satisfied = if hours >= entry.Min then 1 else 0
-		table.insert(ranked, { Name = entry.Name, Key = satisfied * 1000 + count * 100 + index })
-	end
-	table.sort(ranked, function(a, b)
-		return a.Key < b.Key
-	end)
-
-	for _, entry in ranked do
-		const action = best_for(values, world, entry.Name)
-		if action then
-			return action
+	for _, entry in order do
+		if (world.NectarHours[entry.Name] or 0) < entry.Min and not growing[entry.Name] then
+			const action = best_for(values, world, entry.Name)
+			if action then
+				return action
+			end
 		end
 	end
-	return nil
+	return best_value(values, world, order)
 end
 
 const function Next(values: Values, world: World, memory: Memory): Action?

@@ -141,7 +141,7 @@ test("nectar fills three slots by blue priority without spending disposables", f
 	eq(w.Inventory.Paper, 60, "paper planters")
 	eq(table.find(NECTAR_FIELDS.Motivating, w.Planted[2].Field) ~= nil, true, "second is motivating")
 	eq(w.Planted[2].Type, "Candy")
-	eq(table.find(NECTAR_FIELDS.Refreshing, w.Planted[3].Field) ~= nil, true, "third is refreshing")
+	eq(table.find(NECTAR_FIELDS.Satisfying, w.Planted[3].Field) ~= nil, true, "third is satisfying")
 end)
 
 test("paper is used only when listed", function()
@@ -154,7 +154,86 @@ end)
 test("a satisfied nectar gives way to a missing one", function()
 	local w = world({ NectarHours = { Comforting = 20, Motivating = 20 } })
 	local action = Core.Next(NECTAR, w, memory())
-	eq(table.find(NECTAR_FIELDS.Refreshing, action.Field) ~= nil, true)
+	eq(table.find(NECTAR_FIELDS.Satisfying, action.Field) ~= nil, true)
+end)
+
+test("nectars above their minimum: the biggest buff per hour wins, not the first in the list", function()
+	local values = with(NECTAR, { planters_nectar_comforting_min = 6, planters_nectar_motivating_min = 6 })
+	for _, name in { "refreshing", "satisfying", "invigorating" } do
+		values[`planters_nectar_{name}_min`] = 6
+	end
+
+	-- Comforting is nearly full, so more of it is worth little.
+	local w = world({ NectarHours = { Comforting = 23, Motivating = 7, Refreshing = 7, Satisfying = 7, Invigorating = 7 } })
+	local action = Core.Next(values, w, memory())
+	eq(table.find(NECTAR_FIELDS.Motivating, action.Field) ~= nil, true, "motivating")
+	eq(action.Type, "Candy", "best motivating planter")
+
+	-- All low: the most valuable nectar in its fastest field.
+	w = world({ NectarHours = { Comforting = 7, Motivating = 7, Refreshing = 7, Satisfying = 7, Invigorating = 7 } })
+	action = Core.Next(values, w, memory())
+	eq(action.Type, "Blue Clay")
+	eq(table.find(NECTAR_FIELDS.Comforting, action.Field) ~= nil, true, "comforting")
+end)
+
+test("a week of planters holds the four blue nectars higher than the old order did", function()
+	local values = with(NECTAR, { planters_nectar_preset = "Custom", planters_nectar_time_to_harvest = 4 })
+	for rank, name in { "comforting", "motivating", "satisfying", "refreshing" } do
+		values["planters_nectar_" .. name] = true
+		values["planters_nectar_" .. name .. "_min"] = 4
+		values["planters_nectar_" .. name .. "_p"] = rank
+	end
+	local defs = {
+		Hydroponic = { MaxGrowth = 43200, Reusable = true, GrowthMultipliers = { Colors = { Blue = 1.5 } }, NectarMultipliers = { Refreshing = 1.4, Comforting = 1.4 } },
+		Pesticide = { MaxGrowth = 36000, Reusable = true, GrowthMultipliers = { Zones = { ["Spider Field"] = 1.3 } }, NectarMultipliers = { Motivating = 1.3, Satisfying = 1.3 } },
+		Tacky = { MaxGrowth = 28800, Reusable = true, GrowthMultipliers = { Zones = { ["Sunflower Field"] = 1.25 } }, NectarMultipliers = { Comforting = 1.25, Satisfying = 1.25 } },
+	}
+	local w = world({ Defs = defs, Inventory = { Hydroponic = 1, Pesticide = 1, Tacky = 1 } })
+	w.NectarHours = { Comforting = 6, Motivating = 5, Satisfying = 9, Refreshing = 8 }
+
+	local sum, steps = 0, 0
+	for step = 1, 7 * 24 * 4 do
+		for _ = 1, 6 do
+			local action = Core.Next(values, w, memory())
+			if not action then
+				break
+			end
+			if action.Kind == "plant" then
+				w.Inventory[action.Type] -= 1
+				table.insert(w.Planted, { ID = step * 10 + #w.Planted, Type = action.Type, Field = action.Field, Growth = 0 })
+			else
+				for i, planted in w.Planted do
+					if planted.ID == action.ID then
+						table.remove(w.Planted, i)
+						w.Inventory[planted.Type] += 1
+						for name, fields in NECTAR_FIELDS do
+							if table.find(fields, planted.Field) then
+								local def = defs[planted.Type]
+								local gain = planted.Growth * def.MaxGrowth / 3600 * (def.NectarMultipliers[name] or 1)
+								w.NectarHours[name] = math.min(24, (w.NectarHours[name] or 0) + gain)
+							end
+						end
+						break
+					end
+				end
+			end
+		end
+		for _, planted in w.Planted do
+			local def = defs[planted.Type]
+			planted.Growth = math.min(1, planted.Growth + 900 * Core.GrowthMultiplier(def, planted.Field, w.FieldColor[planted.Field]) / def.MaxGrowth)
+		end
+		for name, hours in w.NectarHours do
+			w.NectarHours[name] = math.max(0, hours - 0.25)
+		end
+		if step > 3 * 24 * 4 then
+			steps += 1
+			for _, name in { "Comforting", "Motivating", "Satisfying", "Refreshing" } do
+				sum += w.NectarHours[name] / 4
+			end
+		end
+	end
+	print(string.format("  mean of the four blue nectars after three days: %.1f h", sum / steps))
+	eq(sum / steps > 14, true, "mean hours")
 end)
 
 test("harvest after time counts grown hours, faster fields included", function()
