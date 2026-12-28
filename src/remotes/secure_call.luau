@@ -2,6 +2,13 @@
 --dont ask me to explain this, I don't know how it works and don't have time to learn, credits go to semtex: https://v3rmillion.net/threads/release-secure_call.29648/
 --also deepseek changed it because it hung at args = table.pack(coroutine.yield(unpack(result, 2, result.n)))
 
+local Compat = require("@s/compat")
+if Compat.Active then
+	return function(func: (...any) -> ...any, _: Instance, ...: any): ...any
+		return Compat.Call(func, ...)
+	end
+end
+
 const LAYERS = 2
 const lines: { string } = {
 	"return function(__renv, __func, ...)",

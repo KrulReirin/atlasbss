@@ -5,6 +5,8 @@ while not game:IsLoaded() do
 	task.wait()
 end
 
+--before anything that uses executor functions
+require("@s/compat")
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
 
