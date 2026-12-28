@@ -215,6 +215,11 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		return "honey"
 	end
 
+	--the bag is empty and the field is still boosted: the balloon can wait
+	if converting and Boosts.DelayConvert() then
+		return nil
+	end
+
 	const balloon = if StateConfig.convert_balloon then Cache().HiveBalloon else nil
 
 	if converting and balloon and should_convert_balloon_with_bag() then
@@ -328,9 +333,11 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		end, 1)
 	end
 
-	WaitWhile(function()
-		return not Context.Cancelled
-	end, 5)
+	if not Boosts.DelayConvert() then
+		WaitWhile(function()
+			return not Context.Cancelled
+		end, 5)
+	end
 
 	return not Context.Cancelled
 end, true, { "ComboField", "IgnoreField", "IgnoreConvert" })
