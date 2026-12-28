@@ -59,6 +59,25 @@ local function length(path, from: number): (number, number)
 	return total, shots
 end
 
+-- Portals go one way: a link starts where the portal is entered and ends where it lets out.
+local Vector3 = roblox.Vector3
+local PORTALS = {
+	BluePortal = { Enter = Vector3.new(325, 1, 112), Leave = Vector3.new(-282, 38, 380) },
+	RedPortal = { Enter = Vector3.new(-357, 17, 187), Leave = Vector3.new(315, 141, 20) },
+}
+local portals = 0
+for from, links in Cannons do
+	for to, label in links do
+		local portal = PORTALS[label]
+		if portal then
+			portals += 1
+			assert((Waypoints[from] - portal.Enter).Magnitude < 12, `{label} cannot be entered at {Waypoints[from]}`)
+			assert((Waypoints[to] - portal.Leave).Magnitude < 25, `{label} does not let out at {Waypoints[to]}`)
+		end
+	end
+end
+assert(portals == 2, `{portals} portal links`)
+
 local places = { [2799] = true }
 for to in Cannons[RED_CANNON] do
 	places[to] = true
