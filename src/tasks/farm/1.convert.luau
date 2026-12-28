@@ -271,6 +271,25 @@ end
 
 local hive: typeof(workspace.Honeycombs.Hive1)?
 
+--errands that came due during the conversion start from the hive, not after a flight to the field
+--not twice within a minute, so a conversion that keeps failing cannot keep the player at the hive
+const ERRANDS_INTERVAL = 60
+local last_errands: number?
+const function errands_first(): boolean
+	const main = State.Task1
+	if not main or main.Name ~= "setfield" and main.Name ~= "boostfirst" then
+		return false
+	end
+
+	const now = os.clock()
+	if last_errands and now - last_errands < ERRANDS_INTERVAL then
+		return false
+	end
+
+	last_errands = now
+	return true
+end
+
 Manager.Add("convert", function(context, rbc: boolean?)
 	if not hive then
 		hive = Player.Honeycomb.Value
@@ -345,7 +364,7 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		end, 5)
 	end
 
-	return not Context.Cancelled
+	return not Context.Cancelled and (rbc or not errands_first())
 end, true, { "ComboField", "IgnoreField", "IgnoreConvert" })
 
 Manager.EnabledTasks.convert = true

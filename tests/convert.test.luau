@@ -10,7 +10,7 @@ source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]con
 source = source:gsub("%(root%.Position %- Shops%.MasterRoomShop%)%.Magnitude", "999")
 
 -- Seconds at the hive with a bag of 50 s and a balloon of 120 s.
-local function run(boosted: boolean): (number, number, number)
+local function run(boosted: boolean, task_name: string?): (number, number, number, boolean, boolean)
 	local clock, step = 0, nil
 	local pollen, balloon = { Value = 1000 }, 120
 	local phase = { Value = "Idle" }
@@ -62,7 +62,7 @@ local function run(boosted: boolean): (number, number, number)
 			DelayConvert = function() return boosted end,
 		},
 		["@s/movement"] = { Move = function() return true end },
-		["@s/state"] = { Context = {}, Root = {}, Character = {}, Console = { Status = function() end, Error = function() end } },
+		["@s/state"] = { Task1 = { Name = task_name or "toys" }, Context = {}, Root = {}, Character = {}, Console = { Status = function() end, Error = function() end } },
 		["@s/services"] = services,
 	}
 	luau.load(source, {
@@ -73,8 +73,13 @@ local function run(boosted: boolean): (number, number, number)
 			os = { clock = function() return clock end }, math = math, assert = assert, task = { wait = second },
 		},
 	})()
-	step({}, nil)
-	return clock, pollen.Value, balloon
+	local first = step({}, nil)
+	local short_clock, short_balloon = clock, balloon
+	-- a second, small full bag right after the first one
+	services.LocalPlayer.CoreStats.Capacity.Value = 100
+	pollen.Value = 100
+	local second_result = step({}, nil)
+	return short_clock, pollen.Value, short_balloon, first, second_result
 end
 
 local short, short_bag, short_balloon = run(true)
@@ -82,5 +87,15 @@ local full, full_bag, full_balloon = run(false)
 assert(short_bag == 0 and full_bag == 0, "the bag is always emptied")
 assert(short < 60 and short_balloon > 100, `boosted: stayed {short} s, balloon left {short_balloon}`)
 assert(full > 165 and full_balloon == 0, `not boosted: stayed {full} s, balloon left {full_balloon}`)
+
+-- Errands that came due at the hive start from the hive, not after a flight to the field.
+for _, name in { "setfield", "boostfirst" } do
+	local _, _, _, first, again = run(false, name)
+	assert(first == false, `{name}: went to the field before looking at the errands`)
+	assert(again == true, `{name}: must not hand over twice in a row`)
+end
+-- A task that farms by itself (toys, sprouts) keeps going.
+local _, _, _, own = run(false, "toys")
+assert(own == true, "toys: the farm pass was cut off")
 print("convert: all passed")
 process.exit(0)
