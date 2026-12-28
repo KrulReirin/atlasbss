@@ -27,27 +27,24 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 	}, { Enabled = true }),
 
 	UI.Folder("Quest Settings", {
-		UI.Dropdown(
-			"Best Blue Field",
-			"quest_best_blue_field",
-			nil,
-			"Auto",
-			{ Field = true, Start = "Auto", Width = 250, Values = Field.ListBlue }
-		),
-		UI.Dropdown(
-			"Best Red Field",
-			"quest_best_red_field",
-			nil,
-			"Auto",
-			{ Field = true, Start = "Auto", Width = 250, Values = Field.ListRed }
-		),
-		UI.Dropdown(
-			"Best White Field",
-			"quest_best_white_field",
-			nil,
-			"Auto",
-			{ Field = true, Start = "Auto", Width = 250, Values = Field.ListWhite }
-		),
+		UI.Dropdown("Best Blue Field", "quest_best_blue_field", nil, "Auto", {
+			Field = true,
+			Start = "Auto",
+			Width = 250,
+			Values = Field.ListBlue,
+		}),
+		UI.Dropdown("Best Red Field", "quest_best_red_field", nil, "Auto", {
+			Field = true,
+			Start = "Auto",
+			Width = 250,
+			Values = Field.ListRed,
+		}),
+		UI.Dropdown("Best White Field", "quest_best_white_field", nil, "Auto", {
+			Field = true,
+			Start = "Auto",
+			Width = 250,
+			Values = Field.ListWhite,
+		}),
 
 		UI.Dropdown("Goo Method", "quest_goo_method", {
 			"Passive",
@@ -63,7 +60,7 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Farm Rage Tokens", "quest_rage_tokens", true),
 		UI.Switch("Farm Puffshrooms", "quest_puffs", true),
 		UI.Switch("Farm Petals", "quest_petals", false),
-		UI.Switch("Farm Near Blooms", "quest_near_blooms", false, { Indent = true }),
+		UI.Switch("Farm Near Blooms", "quest_near_blooms", false, { Indent = true, ShowIf = { Id = "quest_petals" } }),
 		UI.Switch("Do Duped Tokens", "quest_duped_tokens", false),
 		UI.Switch("Do Wind Shrine", "quest_windshrine", false),
 		UI.Switch("Do Memory Match", "quest_memory_match", true),
@@ -94,9 +91,9 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 
 	UI.Folder("Main Quest Toggles", {
 		UI.Switch("Auto Bee Bear", "quest_beebear", false, { ShowIf = { Id = IsBeesmas } }),
-		UI.Switch("Auto Gummy Bear", "quest_gummybear", false),
+		UI.Switch("Auto Gummy Bear", "quest_gummybear", false, { ShowIf = { Id = IsBeesmas } }),
 		--todo pathfinding stick bug
-		--UI.Switch("Auto Stick Bug", "quest_stickbug", false),
+		--UI.Switch("Auto Stick Bug", "quest_stickbug", false, { ShowIf = { Id = IsBeesmas } }),
 		UI.Switch("Auto Black Bear", "quest_blackbear", false),
 		UI.Switch("Auto Mother Bear", "quest_motherbear", false),
 		UI.Switch("Auto Panda Bear", "quest_pandabear", false),

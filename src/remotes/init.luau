@@ -28,6 +28,7 @@ const CameraTools = require(ReplicatedStorage.CameraTools)
 const LocalFlyingEntity = require(ReplicatedStorage.LocalFlyingEntity).new
 
 const Quests = require(ReplicatedStorage.Quests)
+const GateReqs = {}
 
 const activatables_fns = {
 	Hives = require(Activatables.Hives),
@@ -99,8 +100,23 @@ const function MeetsRequirements(instance: Instance, data: Types.ClientStatCache
 end
 
 const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boolean
-	const gate = workspace.Gates:FindFirstChild(gate_name)
-	return gate ~= nil and MeetsRequirements(gate, data)
+	local reqs = GateReqs[gate_name]
+	if not reqs then
+		const gate = workspace.Toys:FindFirstChild(gate_name)
+		const module = if gate then gate:FindFirstChild("HideRequirements") else nil
+
+		if module then
+			const stat_reqs = require(module) :: { Types.StatReq }
+
+			reqs = stat_reqs
+			GateReqs[gate_name] = stat_reqs
+		end
+	end
+
+	if reqs then
+		return StatTools.CheckReqs(data, reqs)
+	end
+	return false
 end
 
 const function IsMobReady(mob: string): boolean
@@ -140,6 +156,14 @@ end
 const NPCs = require(ReplicatedStorage.NPCs)
 const function GetNPCAlert(npc: string, data: Types.ClientStatCache): string?
 	return SecureCall(NPCs.GetAlertType, ReplicatedStorage.NPCs, npc, data)
+end
+
+const function GetNextEventPhase(name: string, data: Types.ClientStatCache): (number?, string?)
+	return SecureCall(NPCs.GetNextEventPhase, ReplicatedStorage.NPCs, name, data)
+end
+
+const function ResolveOverrideEvent(name: string): (Types.NpcOverrideEvent?, string?)
+	return SecureCall(NPCs.ResolveOverrideEvent, ReplicatedStorage.NPCs, name)
 end
 
 const function CreateLocalFlyingEntity(
@@ -205,8 +229,11 @@ return {
 
 	--for quests
 	Collectors = debug.getupvalue(require(ReplicatedStorage.Collectors).Get, 1) :: Types.Collectors,
-	NPCData = debug.getupvalue(require(ReplicatedStorage.NPCs).Get, 1) :: Types.Npcs,
+	NPCData = debug.getupvalue(NPCs.Get, 1) :: Types.Npcs,
 	QuestData = debug.getupvalue(Quests.Get, 1) :: Types.Quests,
+
+	GetNextEventPhase = GetNextEventPhase,
+	ResolveOverrideEvent = ResolveOverrideEvent,
 	QuestProgress = QuestProgress,
 
 	--for antilag
