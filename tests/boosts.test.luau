@@ -104,7 +104,9 @@ assert(at and at <= 10, "a full bag must convert within 10 seconds")
 
 -- A booster is pressed with an empty bag, but never waits longer than ten minutes.
 assert(Core.WaitForConvert(3200, 300, 0), "a bag to convert first")
+assert(Core.WaitForConvert(2380, 2500, 0), "nearly full, although under the capacity shown in a field")
 assert(not Core.WaitForConvert(0, 300, 0), "just converted")
+assert(not Core.WaitForConvert(100, 2500, 0), "a few pollen do not matter")
 assert(not Core.WaitForConvert(3200, 300, 601), "waited long enough")
 
 -- The signature changes when a boost starts, gains a stack or is renewed, and only then.

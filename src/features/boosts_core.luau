@@ -120,11 +120,12 @@ const function BagWatch(): (pollen: number, capacity: number, now: number) -> bo
 end
 
 const FRESH_WAIT_SECONDS = 600
+const FRESH_BAG = 0.1
 
 --- Whether a ready field booster waits for the next convert, so that its boost starts with an empty bag.
 --- `waited` is how long it has been ready; it never waits forever.
 const function WaitForConvert(pollen: number, capacity: number, waited: number): boolean
-	return pollen > capacity and waited < FRESH_WAIT_SECONDS
+	return pollen > capacity * FRESH_BAG and waited < FRESH_WAIT_SECONDS
 end
 
 --- Changes whenever a field boost starts or gains a stack.
