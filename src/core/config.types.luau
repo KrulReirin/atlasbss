@@ -374,6 +374,7 @@ export type StateConfig = {
 	materials: boolean,
 	condenser: boolean,
 	condenser_nectars: { [string]: boolean? },
+	condenser_keep: number,
 	prog: boolean,
 	prog_materials: { [string]: boolean? },
 	rbc_enabled: boolean,

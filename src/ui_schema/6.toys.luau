@@ -164,6 +164,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				"Refreshing",
 				"Invigorating",
 			}, nil, { Multiple = true }),
+			UI.Slider("Hours Of Nectar To Keep", "condenser_keep", 0, 12, 8),
 		}, { Right = true, Enabled_D = true }),
 
 		--todo auto blender
