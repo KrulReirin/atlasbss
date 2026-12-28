@@ -17,6 +17,7 @@ export type Events = {
 	PlayerSettingsEvent: (setting: string, value: boolean) -> (),
 
 	-- RemoteFunctions
+	BlenderCommand: (action: "PlaceOrder" | "StopOrder", order: { Recipe: string, Count: number }?) -> any,
 	NectarCondenser: (nectar: string) -> (),
 	RuneEvent: (action: "List" | "Press" | "Change", id: number?) -> (),
 	ItemPackageEvent: (action: string, data: EquipData) -> boolean,

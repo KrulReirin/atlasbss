@@ -167,7 +167,36 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Slider("Hours Of Nectar To Keep", "condenser_keep", 0, 12, 8),
 		}, { Right = true, Enabled_D = true }),
 
-		--todo auto blender
+		UI.Folder("Blender", {
+			UI.Switch("Auto Blender", "blender", false, {
+				Tooltip = "Takes finished items and starts the next order. Never uses Tickets.",
+			}),
+			UI.Dropdown("Items", "blender_items", {
+				"RedExtract",
+				"BlueExtract",
+				"Glue",
+				"Enzymes",
+				"Oil",
+				"Gumdrops",
+				"MoonCharm",
+				"Glitter",
+				"StarJelly",
+				"TropicalDrink",
+				"PurplePotion",
+				"SuperSmoothie",
+				"SoftWax",
+				"HardWax",
+				"CausticWax",
+				"SwirledWax",
+				"FieldDice",
+				"SmoothDice",
+				"LoadedDice",
+				"Turpentine",
+			}, nil, { Multiple = true }),
+			UI.Slider("Make Until I Have", "blender_goal", 1, 1000, 50),
+			UI.Slider("Most Per Order", "blender_batch", 1, 500, 25),
+			UI.Slider("Ingredients To Keep", "blender_reserve", 0, 10000, 100, { Step = 10 }),
+		}, { Right = true, Enabled_D = true }),
 	}),
 
 	UI.NavBar("Hive", {
@@ -213,7 +242,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				"Spicy",
 				"Tadpole",
 				"Vector",
-			}),
+			}, "Diamond"),
 			UI.Switch("Must Be Gifted", "hive_rj_gifted", true),
 			UI.Switch("Replace Ungifted Mythic Bees", "hive_rj_mythic", false),
 			UI.Slider("Royal Jelly Limit (thousands)", "hive_rj_limit", 1, 500, 10),
