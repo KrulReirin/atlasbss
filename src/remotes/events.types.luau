@@ -17,6 +17,6 @@ export type Events = {
 	PlayerSettingsEvent: (setting: string, value: boolean) -> (),
 
 	-- RemoteFunctions
-	RuneEvent: (action: "Press" | "Change", id: number) -> (),
+	RuneEvent: (action: "List" | "Press" | "Change", id: number?) -> (),
 	ItemPackageEvent: (action: string, data: EquipData) -> boolean,
 }

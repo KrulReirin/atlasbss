@@ -103,5 +103,31 @@ test("random rounds end with every reward, the main one last", function()
 	end
 end)
 
+test("a rune is pressed only when it is awake, open and fits a combo", function()
+	for _, busy in { false, true } do
+		for _, closed in { false, true } do
+			for _, fits in { false, true } do
+				for _, cooldown in { 0, 30 } do
+					for _, change in { 0, 30, -1 } do
+						local action = Core.Action(
+							{ Shape = "0:0", Busy = busy, Closed = closed },
+							fits,
+							cooldown,
+							if change < 0 then nil else change
+						)
+						local wanted = nil
+						if not busy and fits and not closed and cooldown == 0 then
+							wanted = "Press"
+						elseif not busy and not fits and change == 0 then
+							wanted = "Change"
+						end
+						assert(action == wanted, `{busy} {closed} {fits} {cooldown} {change}: {action}`)
+					end
+				end
+			end
+		end
+	end
+end)
+
 print(`{passed} passed, {failed} failed`)
 process.exit(if failed > 0 then 1 else 0)

@@ -16,6 +16,12 @@ const Reach = require("@s/features/reach")
 const Loot = require("@s/features/loot")
 const Farm = require("@s/tasks").Farm
 const Core = require("@s/features/runes_core")
+const Listeners = require("@s/core/listeners")
+const SecureCall = require("@s/remotes/secure_call")
+
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const Runes = require(ReplicatedStorage.Runes) :: any
+const HiveCombos = require(ReplicatedStorage.HiveCombos) :: any
 
 const FIELD = "Bamboo Field"
 const CHECK_SECONDS = 5
@@ -25,37 +31,68 @@ const ROUND_SECONDS = 200
 const GROW_RANGE = 12
 const LIFT_SPEED = 75
 
-type Entry = { ID: number, Model: Model, Entry: { Field: string, CFrame: CFrame } }
+--- What the server tells about a rune of this player.
+type Entry = Core.Rune & { ID: number, Field: string, CFrame: CFrame }
 
---the game's own table of the runes that this player sees
-local LocalRunes: any
-const function get_entries(): { [Model]: Entry }
-	LocalRunes = LocalRunes or require(game.ReplicatedStorage.LocalRunes) :: any
-	return debug.getupvalue(LocalRunes.GetButtonText, 1)
+const LIST_SECONDS = 60
+const LIST_WAIT = 3
+
+local entries: { Entry } = {}
+local listed_at = -math.huge
+
+const function on_event(kind: string, list: { Entry })
+	if kind == "List" then
+		entries = list
+		listed_at = os.clock()
+	else
+		--a rune appeared, changed its shape or woke up
+		listed_at = -math.huge
+	end
 end
 
---these functions load other modules of the game, which only works with the rights of a game script
-const function as_game(name: string, model: Model): ...any
-	const identity = getthreadidentity()
-	setthreadidentity(2)
-	const result = table.pack(pcall(LocalRunes[name], Player, model))
-	setthreadidentity(identity)
-	assert(result[1], result[2])
-	return table.unpack(result, 2, result.n)
+const function update_entries()
+	const before = listed_at
+	Remotes.Events.RuneEvent:FireServer("List")
+	WaitWhile(function()
+		return listed_at == before
+	end, LIST_WAIT)
 end
 
---the button is grey while a rune sleeps or no active Hive Combo has its shape; otherwise it starts the round,
---or changes a shape that has not fitted for two hours
-const function ready_rune(): Entry?
-	for model, entry in get_entries() do
-		if entry.Entry.Field == FIELD and model.Parent then
-			const text, _, disabled = as_game("GetButtonText", model)
-			if text ~= "" and not disabled then
-				return entry
+--- The Hive Combos that are switched on in the hive of this player.
+const function get_combos(): { any }?
+	const hive = Runes.GetHive(Player)
+	const _, active = HiveCombos.DecodeShown(if hive then hive:GetAttribute("HiveCombos") else nil)
+	return active
+end
+
+const function call(name: string, ...: any): any
+	return SecureCall(Runes[name], ReplicatedStorage.Runes, ...)
+end
+
+const function find_ready(): (Entry?, string?)
+	const combos = get_combos()
+	for _, entry in entries do
+		if entry.Field == FIELD then
+			const action = Core.Action(
+				entry,
+				Runes.FindCombo(combos, entry.Shape) ~= nil,
+				call("GetCooldownLeft", entry.LastUsed, entry.Cooldown),
+				call("GetChangeLeft", entry.SilentSince)
+			)
+			if action then
+				return entry, action
 			end
 		end
 	end
-	return nil
+	return nil, nil
+end
+
+--- The rune to use now: "Press" starts the round, "Change" gives it a new shape after two hours without a fitting combo.
+const function ready_rune(): (Entry?, string?)
+	if os.clock() - listed_at > LIST_SECONDS then
+		update_entries()
+	end
+	return find_ready()
 end
 
 const function get_folder(): Instance?
@@ -164,8 +201,8 @@ Manager.Add("runes", function()
 
 	local folder = get_folder()
 	if not folder or #folder:GetChildren() == 0 then
-		const rune = ready_rune()
-		if not rune then
+		const rune, action = ready_rune()
+		if not rune or not action then
 			return true
 		end
 
@@ -173,7 +210,7 @@ Manager.Add("runes", function()
 		Field.Set(FIELD)
 
 		--it is on the wall next to the field, so stand on the ground in front of it
-		const frame = rune.Entry.CFrame
+		const frame = rune.CFrame
 		const front = frame.Position + Vector3.new(0, 0, 6)
 		const ground = workspace:Raycast(front, Vector3.new(0, -30, 0))
 		if not Reach(if ground then ground.Position + Vector3.new(0, 3, 0) else front, "Bamboo Rune") then
@@ -181,14 +218,23 @@ Manager.Add("runes", function()
 			return false
 		end
 
-		Remotes.Event.RuneEvent(if as_game("FindCombo", rune.Model) then "Press" else "Change", rune.ID)
+		Remotes.Events.RuneEvent:FireServer(action, rune.ID)
+		listed_at = -math.huge
+
+		if action == "Change" then
+			--starts nothing, but the new shape may fit
+			task.wait(1)
+			const _, again = ready_rune()
+			next_check = os.clock() + if again == "Change" then RETRY_SECONDS else CHECK_SECONDS
+			return false
+		end
+
 		WaitWhile(function()
 			folder = get_folder()
 			return not stopped() and (not folder or #folder:GetChildren() == 0)
 		end, START_SECONDS)
 
 		if not folder or #folder:GetChildren() == 0 then
-			--a changed shape starts nothing; look again a little later
 			next_check = os.clock() + RETRY_SECONDS
 			return false
 		end
@@ -204,6 +250,10 @@ end, nil, { "Passive" })
 
 const function refresh()
 	next_check = 0
+	Listeners.Disconnect("runes")
+	if StateConfig.bamboo_shoots then
+		Listeners.Add("runes", Remotes.Events.RuneOwnEvent.OnClientEvent:Connect(on_event))
+	end
 	Manager.Cancel("runes", StateConfig.bamboo_shoots, State.Task1, "Cancelled", true)
 end
 

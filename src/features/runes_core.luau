@@ -11,6 +11,26 @@ export type Shoot = {
 	Last: boolean,
 }
 
+export type Rune = {
+	Shape: string,
+	Closed: boolean?,
+	Busy: boolean?,
+	LastUsed: number?,
+	Cooldown: number?,
+	SilentSince: number?,
+}
+
+--- What the button of a rune would do now. `cooldown` is the time until it wakes up, `change` the time until a shape
+--- that fits no active Hive Combo can be changed (nil when the game has this switched off).
+const function Action(rune: Rune, fits: boolean, cooldown: number, change: number?): ("Press" | "Change")?
+	if rune.Busy then
+		return nil
+	elseif not fits then
+		return if change == 0 then "Change" else nil
+	end
+	return if rune.Closed or cooldown > 0 then nil else "Press"
+end
+
 const RETRY_LAST = 4
 -- The next shoot shows up a moment after the reward of the one before it.
 const NEXT_SHOOT = 2.5
@@ -58,4 +78,7 @@ const function Next(shoots: { Shoot }, climbed: { [number]: number? }, now: numb
 	return nil, nil
 end
 
-return { Next = Next }
+return {
+	Action = Action,
+	Next = Next,
+}
