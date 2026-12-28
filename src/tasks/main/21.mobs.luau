@@ -31,6 +31,7 @@ const SETTINGS = { "ladybug", "beetle", "spider", "mantis", "scorpion", "werewol
 
 const blocked_until: { [string]: number? } = {}
 local next_check = 0
+const outings = Core.Outings()
 
 const function get_blocked(): { [string]: boolean? }
 	const now = os.clock()
@@ -87,7 +88,7 @@ Manager.Add("mobs", function(context)
 			return if zone and zone:IsA("BasePart") then zone.Position else nil
 		end
 	)
-	if not target then
+	if not outings.Go(target ~= nil, os.clock(), StateConfig.mobs_every * 60) or not target then
 		return true
 	end
 
@@ -160,6 +161,7 @@ end, nil, { "Passive" })
 
 const function refresh()
 	next_check = 0
+	outings.Reset()
 
 	local enabled = StateConfig.quest_enabled and StateConfig.quest_mobs
 	for _, id in SETTINGS do

@@ -107,6 +107,7 @@ export type StateConfig = {
 	amulet_kb_old: boolean,
 	avoid_mobs: boolean,
 	aphid: boolean,
+	mobs_every: number,
 	ladybug: boolean,
 	beetle: boolean,
 	spider: boolean,

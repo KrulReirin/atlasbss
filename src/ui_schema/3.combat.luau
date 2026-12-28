@@ -65,6 +65,10 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.Folder("Monsters", {
 		UI.Switch("Auto Avoid Mobs", "avoid_mobs", true),
 		UI.Switch("Auto Kill Aphid", "aphid", true),
+		UI.Slider("Mob Trips Every", "mobs_every", 0, 60, 0, {
+			Suffix = "m",
+			Tooltip = "Kills every ready mob in one trip, then farms for this long. Quest mobs count too. 0 goes as soon as one is back.",
+		}),
 		UI.Switch("Auto Kill Ladybug", "ladybug", false),
 		UI.Switch("Auto Kill Rhino Beetle", "beetle", false),
 		UI.Switch("Auto Kill Spider", "spider", false),

@@ -60,7 +60,37 @@ const function Next(
 	return best
 end
 
+--- Groups mob fields into outings: every ready field in one go, then none for a while. Small mobs come back
+--- after five minutes, so without a pause the trips never end.
+--- `ready` says whether a mob is ready now; returns whether to go.
+const function Outings(): { Go: (ready: boolean, now: number, pause_seconds: number) -> boolean, Reset: () -> () }
+	local out = false
+	local ended: number?
+
+	return {
+		Go = function(ready, now, pause_seconds)
+			if not ready then
+				if out then
+					out = false
+					ended = now
+				end
+				return false
+			end
+			if not out and ended and now - ended < pause_seconds then
+				return false
+			end
+			out = true
+			return true
+		end,
+		Reset = function()
+			out = false
+			ended = nil
+		end,
+	}
+end
+
 return {
 	SPAWNERS = SPAWNERS,
 	Next = Next,
+	Outings = Outings,
 }
