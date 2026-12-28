@@ -3,11 +3,12 @@ const Manager = require("@s/core/manager")
 const State = require("@s/state")
 const Field = require("@s/movement/field")
 const Boosts = require("@s/features/boosts")
+const Mondo = require("@s/features/mondo")
 
---a strong field boost ends after 15 minutes, while mobs, planters and quests can wait
+--a strong field boost ends after 15 minutes, while mobs, planters and quests can wait; Mondo Chick cannot
 Manager.Add("boostfirst", function()
 	const field = Boosts.HoldField()
-	if not field then
+	if not field or Mondo.Wanted() then
 		return true
 	end
 
