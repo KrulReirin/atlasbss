@@ -33,8 +33,8 @@ const function IsPriority(selected: { [string]: boolean? }, id: number?): boolea
 		return false
 	end
 
-	for name in selected do
-		if ICONS[name] == id then
+	for name, on in selected do
+		if on and ICONS[name] == id then
 			return true
 		end
 	end

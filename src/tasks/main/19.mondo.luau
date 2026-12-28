@@ -17,22 +17,25 @@ const Loot = require("@s/features/loot")
 const FIELD = "Mountain Top Field"
 const DESPAWN_SECONDS = 15 * 60
 const MIN_BEES = 25
+const MAX_DEATHS = 3
 
 local seen: Model?
 local seen_at = 0
+local deaths = 0
 
 --Mondo leaves after 15 minutes; "mondo_time" is how many minutes are left when we go
 const function due(mondo: Model): boolean
 	if seen ~= mondo then
 		seen = mondo
 		seen_at = os.clock()
+		deaths = 0
 	end
 	return DESPAWN_SECONDS - (os.clock() - seen_at) <= StateConfig.mondo_time * 60
 end
 
 Manager.Add("mondo", function(context)
 	const mondo = Items.Mondo
-	if not mondo or not mondo.Parent or (State.Bees or 0) < MIN_BEES or not due(mondo) then
+	if not mondo or not mondo.Parent or (State.Bees or 0) < MIN_BEES or not due(mondo) or deaths >= MAX_DEATHS then
 		return true
 	end
 
@@ -42,7 +45,8 @@ Manager.Add("mondo", function(context)
 
 	while mondo.Parent and RunService.Heartbeat:Wait() do
 		if State.Humanoid.Health == 0 then
-			console.Warn("Died to Mondo Chick")
+			deaths += 1
+			console.Warn(if deaths < MAX_DEATHS then "Died to Mondo Chick" else "Died to Mondo Chick too often, leaving it alone")
 			Player.CharacterAdded:Wait()
 			task.wait(1)
 			return false
