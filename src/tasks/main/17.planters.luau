@@ -21,10 +21,12 @@ const CHECK_SECONDS = 2
 const RETRY_SECONDS = 120
 const LOOT_MAX_SECONDS = 20
 const PLACE_COOLDOWN = 3.5
+const ID_WAIT_SECONDS = 90
 
 const memory: any = { LastField = {} }
 const blocked_until: { [string]: number? } = {}
 local next_check, last_placed = 0, 0
+local waiting_since: number?
 
 const function get_blocked(): { [string]: boolean? }
 	const now = os.clock()
@@ -57,7 +59,7 @@ const function harvest(action: any): boolean
 	--same order as the game's own prompt
 	planter.Collected = true
 	const sent, message = pcall(function()
-		Remotes.Event.PlanterModelCollect(action.ID)
+		Planters.Collect(planter)
 	end)
 	if not sent then
 		planter.Collected = nil
@@ -145,6 +147,15 @@ Manager.Add("planters", function(context)
 		return true
 	end
 	next_check = os.clock() + CHECK_SECONDS
+
+	if Planters.WaitingForIds() then
+		waiting_since = waiting_since or os.clock()
+		if os.clock() - waiting_since < ID_WAIT_SECONDS then
+			return true
+		end
+	else
+		waiting_since = nil
+	end
 
 	const world = Planters.World(get_blocked())
 	Planters.UpdateLabels(world)

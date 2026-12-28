@@ -10,6 +10,7 @@
 ---
 --- Must be loaded before anything else.
 local Buffs = require("@s/compat/buffs_core")
+local LivePlanters = require("@s/compat/planters")
 
 local genv = getgenv()
 local Active = genv.atlas_compat ~= nil
@@ -109,10 +110,17 @@ local function click(signal)
 		return
 	end
 
-	local at = button.AbsolutePosition + button.AbsoluteSize / 2 + GuiService:GetGuiInset()
-	VirtualInputManager:SendMouseButtonEvent(at.X, at.Y, 0, true, game, 0)
+	--mouse events miss while the window is in the background; the enter key presses the selected button anywhere
+	local selected, selectable = GuiService.SelectedObject, button.Selectable
+	button.Selectable = true
+	GuiService.SelectedObject = button
+	task.wait()
+	VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Return, false, game)
 	task.wait(0.05)
-	VirtualInputManager:SendMouseButtonEvent(at.X, at.Y, 0, false, game, 0)
+	VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Return, false, game)
+	task.wait()
+	button.Selectable = selectable
+	GuiService.SelectedObject = if selected and selected.Parent then selected else nil
 end
 
 local signals, links = {}, {}
@@ -248,11 +256,10 @@ local values = {
 			end)
 		end,
 	},
-	--todo planters: the copy never hears about the ones that stand
 	[Planters.CheckForNearbyHarvestablePlanters] = {
-		function()
-			return {}
-		end,
+		LivePlanters(load, run, function(id)
+			return original.run == id
+		end),
 	},
 }
 

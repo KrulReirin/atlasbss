@@ -46,6 +46,37 @@ test("the newest timer wins when stats disagree; no timer means permanent", func
 	end
 end)
 
+local function load_core(path)
+	local code = fs.readFile(path):gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
+	return luau.load(code, { debugName = path })()
+end
+
+test("a growth update never gives an id to the wrong planter", function()
+	local Planters = load_core("src/compat/planters_core.luau")
+	math.randomseed(2)
+	local matched = 0
+	for _ = 1, 2000 do
+		local bulbs, count = {}, math.random(1, 6)
+		for i = 1, count do
+			local growth = math.random(0, 60) / 1000
+			bulbs[i] = { Before = growth, Now = growth, Known = math.random() < 0.3 }
+		end
+		local target = math.random(1, count)
+		bulbs[target].Now += 0.001
+		local index = Planters.Match(bulbs, bulbs[target].Now)
+		if bulbs[target].Known then
+			assert(index == nil, "a known planter was matched again")
+		else
+			assert(index == target, "missed")
+			matched += 1
+		end
+	end
+	assert(matched > 1000)
+	--two that reach the same growth at once cannot be told apart
+	local same = { Before = 0.5, Now = 0.501, Known = false }
+	assert(Planters.Match({ same, same }, 0.501) == nil)
+end)
+
 test("the compat layer loads before everything else and wrapped handlers are bypassed", function()
 	local main = fs.readFile("src/main.luau")
 	local first = main:match('require%("(@s/[^"]+)"%)')

@@ -103,6 +103,30 @@ const function ClearLabels()
 	end
 end
 
+--- True while a growing planter has no id yet; its next growth update brings it (see compat/planters).
+const function WaitingForIds(): boolean
+	for _, planter in live_planters() do
+		if type(planter.ActorID) == "string" and planter.GrowthPercent < 1 then
+			return true
+		end
+	end
+	return false
+end
+
+--- Same call as the game's own prompt. Without the id (see compat/planters) the prompt itself is used, which
+--- needs a full planter: it asks before harvesting one that still grows.
+const function Collect(planter: any)
+	if type(planter.ActorID) == "string" then
+		assert(planter.GrowthPercent >= 1, "its id is not known yet")
+		const input = game:GetService("VirtualInputManager") :: any
+		input:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+		task.wait(0.1)
+		input:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+	else
+		Remotes.Event.PlanterModelCollect(planter.ActorID)
+	end
+end
+
 --"Farm In Field": the field of the planter that has the least left to grow
 const function FarmField(): string?
 	const values = Config.State :: any
@@ -133,6 +157,8 @@ end
 
 return {
 	Read = Read,
+	Collect = Collect,
+	WaitingForIds = WaitingForIds,
 	World = World,
 	NectarHours = NectarHours,
 	UpdateLabels = UpdateLabels,
