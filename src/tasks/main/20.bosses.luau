@@ -16,11 +16,14 @@ const Reach = require("@s/features/reach")
 const Farm = require("@s/tasks").Farm
 const Lift = require("@s/features/lift")
 const Core = require("@s/features/bosses_core")
+const AnswerAmulet = require("@s/features/amulets")
 
 const CHECK_SECONDS = 15
 const SHOW_SECONDS = 20
 const FIGHT_SECONDS = 300
 const KILL_SECONDS = 6
+--our stats show a new amulet a moment later
+const AMULET_SECONDS = 4
 const LOOT_SECONDS = 12
 const LOOT_RANGE = 45
 const RETRY_SECONDS = 1800
@@ -214,6 +217,11 @@ Manager.Add("bosses", function()
 	if place and killed then
 		console.Log("Killed", boss.Name, "in", math.round(os.clock() - start), "seconds")
 		loot(place)
+
+		if boss.Key == "KingBeetle" and (StateConfig.amulet_kb or StateConfig.amulet_kb_old) then
+			task.wait(AMULET_SECONDS)
+			AnswerAmulet("King Beetle", "BaseProductionRate", StateConfig.amulet_kb_old)
+		end
 	elseif not interrupted() then
 		console.Warn(boss.Name, "did not come or got away, next try in 30 minutes")
 		blocked_until[boss.Name] = os.clock() + RETRY_SECONDS
