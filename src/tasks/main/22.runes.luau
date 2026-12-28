@@ -14,6 +14,7 @@ const Remotes = require("@s/remotes")
 const Field = require("@s/movement/field")
 const Reach = require("@s/features/reach")
 const Loot = require("@s/features/loot")
+const Lift = require("@s/features/lift")
 const Farm = require("@s/tasks").Farm
 const Core = require("@s/features/runes_core")
 const Listeners = require("@s/core/listeners")
@@ -29,7 +30,6 @@ const RETRY_SECONDS = 300
 const START_SECONDS = 20
 const ROUND_SECONDS = 200
 const GROW_RANGE = 12
-const LIFT_SPEED = 75
 
 --- What the server tells about a rune of this player.
 type Entry = Core.Rune & { ID: number, Field: string, CFrame: CFrame }
@@ -122,30 +122,12 @@ const function stopped(): boolean
 	return Context.Cancelled == true or State.Humanoid.Health <= 0 or not State.Active or not StateConfig.autofarm
 end
 
-const function lift_to(goal: Vector3): boolean
-	const root = State.Root
-	const from = root.Position
-	const seconds = (goal - from).Magnitude / LIFT_SPEED
-	const start = os.clock()
-
-	while not stopped() do
-		const share = math.min((os.clock() - start) / math.max(seconds, 0.05), 1)
-		root.CFrame = root.CFrame.Rotation + from:Lerp(goal, share)
-		root.AssemblyLinearVelocity = Vector3.zero
-		if share >= 1 then
-			return true
-		end
-		Heartbeat:Wait()
-	end
-	return false
-end
-
 --the platform is a cylinder on its side, so its height is the X size; standing on it hands out the reward
 const function climb(platform: BasePart): boolean
 	const root = State.Root
 	const top = platform.Position + Vector3.new(0, platform.Size.X / 2, 0)
 
-	if not lift_to(Vector3.new(root.Position.X, top.Y + 6, root.Position.Z)) or not lift_to(top + Vector3.new(0, 4, 0)) then
+	if not Lift(Vector3.new(root.Position.X, top.Y + 6, root.Position.Z), stopped) or not Lift(top + Vector3.new(0, 4, 0), stopped) then
 		return false
 	end
 
