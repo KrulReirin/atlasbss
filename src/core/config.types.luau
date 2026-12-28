@@ -321,6 +321,7 @@ export type StateConfig = {
 	honeystorm: boolean,
 	wealth_clock: boolean,
 	sprout_summoner: boolean,
+	bamboo_shoots: boolean,
 	meteor: boolean,
 	dispenser_blueberry: boolean,
 	dispenser_honey: boolean,

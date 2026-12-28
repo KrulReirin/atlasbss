@@ -25,7 +25,7 @@ const SHARE = 0.02
 const FORGET = 0.986
 
 --boss fights and waiting for a sprout earn nothing for minutes
-const SLOW: { [string]: boolean? } = { mobs = true, mondo = true, sprouts = true, follow = true }
+const SLOW: { [string]: boolean? } = { mobs = true, mondo = true, sprouts = true, follow = true, runes = true }
 --farming itself; skipping these would stop the account
 const CORE: { [string]: boolean? } = { menus = true, setfield = true, passives = true }
 

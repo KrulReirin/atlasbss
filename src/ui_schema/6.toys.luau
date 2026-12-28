@@ -9,6 +9,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Honeystorm", "honeystorm", false),
 			UI.Switch("Auto Wealth Clock", "wealth_clock", false),
 			UI.Switch("Auto Sprout Summoner", "sprout_summoner", false),
+			UI.Switch("Auto Bamboo Shoots", "bamboo_shoots", false, {
+				Tooltip = "Uses your Rune at the Bamboo Field when it is ready and grows the shoots. Needs the Hive Combo Cadet badge and an active Hive Combo of the Rune's shape.",
+			}),
 			UI.Switch("Auto Meteor Shower", "meteor", false, { Cannon = true }),
 		}, { Enabled = true }),
 
