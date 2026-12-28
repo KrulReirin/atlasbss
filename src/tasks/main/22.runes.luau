@@ -34,12 +34,22 @@ const function get_entries(): { [Model]: Entry }
 	return debug.getupvalue(LocalRunes.GetButtonText, 1)
 end
 
+--these functions load other modules of the game, which only works with the rights of a game script
+const function as_game(name: string, model: Model): ...any
+	const identity = getthreadidentity()
+	setthreadidentity(2)
+	const result = table.pack(pcall(LocalRunes[name], Player, model))
+	setthreadidentity(identity)
+	assert(result[1], result[2])
+	return table.unpack(result, 2, result.n)
+end
+
 --the button is grey while a rune sleeps or no active Hive Combo has its shape; otherwise it starts the round,
 --or changes a shape that has not fitted for two hours
 const function ready_rune(): Entry?
 	for model, entry in get_entries() do
 		if entry.Entry.Field == FIELD and model.Parent then
-			const text, _, disabled = LocalRunes.GetButtonText(Player, model)
+			const text, _, disabled = as_game("GetButtonText", model)
 			if text ~= "" and not disabled then
 				return entry
 			end
@@ -171,7 +181,7 @@ Manager.Add("runes", function()
 			return false
 		end
 
-		Remotes.Event.RuneEvent(if LocalRunes.FindCombo(Player, rune.Model) then "Press" else "Change", rune.ID)
+		Remotes.Event.RuneEvent(if as_game("FindCombo", rune.Model) then "Press" else "Change", rune.ID)
 		WaitWhile(function()
 			folder = get_folder()
 			return not stopped() and (not folder or #folder:GetChildren() == 0)
