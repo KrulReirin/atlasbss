@@ -42,8 +42,8 @@ const function finished_quests(data: any): { any }
 
 		const ok, progress = pcall(Remotes.QuestProgress, quest.Tasks, data, active.StartValues, active.Name)
 		if type(tasks) ~= "table" or not ok or type(progress) ~= "table" then
-			--unknown state: treat it like one that takes items, so nothing is given away by accident
-			table.insert(finished, { NPC = quest.NPC, Tasks = { { Type = "Unknown, may Give" } } })
+			--unknown state: leave it alone, so no rare item is given away by accident
+			table.insert(finished, { NPC = quest.NPC, Tasks = { { Type = "Unknown" } } })
 			continue
 		end
 
@@ -115,7 +115,7 @@ const function find_npc(): (Instance?, BasePart?, boolean?)
 		if takes and ok and alert and not warned[name] then
 			warned[name] = true
 			const console = assert(State.Console)
-			console.Warn("Not claiming", name, "- the quest would take items. Claim it by hand")
+			console.Warn("Not claiming", name, "- the quest would take a rare item. Claim it by hand")
 		end
 
 		if Core.ShouldTalk(name, allowed, if ok then alert else nil, takes, blocked) then

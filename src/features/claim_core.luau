@@ -1,7 +1,7 @@
 --!strict
 -- Rules for talking to quest givers, with no Roblox access (tests/claim.test.luau).
 
-type QuestTask = { Type: string }
+type QuestTask = { Type: string, [any]: any }
 type Quest = { NPC: string?, Tasks: { QuestTask } }
 
 -- workspace NPC names carry a version ("Bee Bear 2026"); the setting lists the plain name.
@@ -9,14 +9,36 @@ const function SettingName(npc: string): string
 	return (string.gsub(npc, " %d+$", ""))
 end
 
--- Finishing a quest with this task type takes the item away. Star Treats and stickers are among
--- them, so a script never hands anything over: the player does it by hand.
+-- Quests may take what they ask for, except items that are almost impossible to get back.
+const KEEP = { "startreat", "vial", "ticketplanter", "festiveplanter" }
+
+const function names_kept_item(value: any): boolean
+	if type(value) == "string" then
+		const name = string.lower((string.gsub(value, "[%s_]", "")))
+		for _, kept in KEEP do
+			if string.find(name, kept, 1, true) then
+				return true
+			end
+		end
+	elseif type(value) == "table" then
+		for _, inner in value do
+			if names_kept_item(inner) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Whether handing in a finished quest of this NPC costs one of those items. "Unknown" is a quest whose
+-- tasks could not be read.
 const function TakesItems(npc: string, active: { Quest }): boolean
 	for _, quest in active do
 		if quest.NPC and SettingName(quest.NPC) == SettingName(npc) then
 			for _, quest_task in quest.Tasks do
 				--"Give Presents" only counts Presents already given
-				if quest_task.Type ~= "Give Presents" and string.find(quest_task.Type, "Give", 1, true) then
+				const gives = quest_task.Type ~= "Give Presents" and string.find(quest_task.Type, "Give", 1, true)
+				if quest_task.Type == "Unknown" or gives and names_kept_item(quest_task) then
 					return true
 				end
 			end

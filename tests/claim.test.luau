@@ -10,10 +10,20 @@ local Core = luau.load(source, { debugName = "claim_core" })()
 assert(Core.SettingName("Bee Bear 2026") == "Bee Bear")
 assert(Core.SettingName("Black Bear") == "Black Bear")
 
-local gives = { { NPC = "Onett", Tasks = { { Type = "Collect Pollen" }, { Type = "Obtain To Give" } } } }
+local function giving(npc: string, item: any): any
+	return { { NPC = npc, Tasks = { { Type = "Collect Pollen" }, { Type = "Obtain To Give", Pack = { Category = "Eggs", Type = item, Amount = 5 } } } } }
+end
+local gives = giving("Onett", "StarTreat")
+for _, item in { "Treat", "Blueberry", "Snowflake", "MoonCharm", "Tadpole", { "Pale Heart", "Window" } } do
+	assert(not Core.TakesItems("Onett", giving("Onett", item)), "quests may take ordinary items")
+end
+for _, item in { "Star Treat", "PurplePotionVial", "TicketPlanter", "Festive Planter", { "Treat", "Cloud Vial" } } do
+	assert(Core.TakesItems("Onett", giving("Onett", item)), "rare items stay")
+end
+assert(Core.TakesItems("Onett", { { NPC = "Onett", Tasks = { { Type = "Unknown" } } } }), "cannot be read")
 assert(Core.TakesItems("Onett", gives))
 assert(not Core.TakesItems("Black Bear", gives))
-assert(Core.TakesItems("Bee Bear 2026", { { NPC = "Bee Bear 2026", Tasks = { { Type = "Obtain To Give" } } } }))
+assert(Core.TakesItems("Bee Bear 2026", giving("Bee Bear 2026", "StarTreat")))
 assert(not Core.TakesItems("Onett", { { NPC = "Onett", Tasks = { { Type = "Collect Items" } } } }))
 
 local allowed = { ["Bee Bear"] = true, Onett = true }
@@ -40,7 +50,7 @@ for _, file in fs.readDir(DIR) do
 	if fs.readFile(`{DIR}/{file}`):find("OnComplete = function", 1, true) then
 		seen += 1
 		local task_type = file:gsub("%.luau$", "")
-		assert(Core.TakesItems("X", { { NPC = "X", Tasks = { { Type = task_type } } } }), task_type)
+		assert(Core.TakesItems("X", { { NPC = "X", Tasks = { { Type = task_type, Item = "StarTreat" } } } }), task_type)
 	end
 end
 assert(seen > 0, "no OnComplete found: the game changed how it takes items")
