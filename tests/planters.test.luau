@@ -163,8 +163,8 @@ test("nectars above their minimum: the biggest buff per hour wins, not the first
 		values[`planters_nectar_{name}_min`] = 6
 	end
 
-	-- Comforting is nearly full, so more of it is worth little.
-	local w = world({ NectarHours = { Comforting = 23, Motivating = 7, Refreshing = 7, Satisfying = 7, Invigorating = 7 } })
+	-- Comforting is nearly full, so more of it is worth little; Satisfying is half full.
+	local w = world({ NectarHours = { Comforting = 23, Motivating = 7, Refreshing = 7, Satisfying = 12, Invigorating = 7 } })
 	local action = Core.Next(values, w, memory())
 	eq(table.find(NECTAR_FIELDS.Motivating, action.Field) ~= nil, true, "motivating")
 	eq(action.Type, "Candy", "best motivating planter")
@@ -234,6 +234,20 @@ test("a week of planters holds the four blue nectars higher than the old order d
 	end
 	print(string.format("  mean of the four blue nectars after three days: %.1f h", sum / steps))
 	eq(sum / steps > 14, true, "mean hours")
+end)
+
+test("a low Satisfying Nectar comes before more Motivating", function()
+	-- the main on 2026-12-28: a second planter went to Motivating (9 h) while Satisfying was at 2 h
+	local w = world({
+		NectarHours = { Comforting = 21, Motivating = 7, Satisfying = 5, Refreshing = 20, Invigorating = 20 },
+		Inventory = { Plastic = 1 },
+	})
+	local values = with(NECTAR, { planters_nectar_preset = "Blue" })
+	for _, name in { "comforting", "motivating", "satisfying", "refreshing", "invigorating" } do
+		values[`planters_nectar_{name}_min`] = 1
+	end
+	local action = Core.Next(values, w, memory())
+	eq(table.find(NECTAR_FIELDS.Satisfying, action.Field) ~= nil, true, `satisfying, got {action.Field}`)
 end)
 
 test("harvest after time counts grown hours, faster fields included", function()

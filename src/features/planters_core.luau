@@ -55,7 +55,7 @@ const PRESETS: { [string]: { string } } = {
 }
 
 -- What the full buff of each place in the order is worth for honey, measured with a blue hive.
-const RANK_WEIGHT = { 1, 0.87, 0.75, 0.37, 0.3 }
+const RANK_WEIGHT = { 1, 0.95, 0.95, 0.52, 0.3 }
 const NECTAR_CAP = 24
 
 -- Config stores "Blue Clay Planter"; the game keys planters as "Blue Clay" and "Plenty".
