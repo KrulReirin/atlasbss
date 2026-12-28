@@ -170,6 +170,80 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 		--todo auto blender
 	}),
 
+	UI.NavBar("Hive", {
+		UI.Folder("Royal Jelly", {
+			UI.Label("Rolls the bees in these hive slots (column,row) until each is the wanted bee."),
+			UI.Label("Gifted, event and mythic bees and bees with beequips are kept."),
+
+			UI.Switch("Auto Royal Jelly", "hive_rj", false),
+			UI.TextBox("Slots, like 4,9 1,10", "hive_rj_slots", ""),
+			UI.Dropdown("Wanted Bee", "hive_rj_bee", {
+				"Basic",
+				"Bomber",
+				"Brave",
+				"Bumble",
+				"Cool",
+				"Hasty",
+				"Looker",
+				"Rad",
+				"Rascal",
+				"Stubborn",
+				"Bubble",
+				"Bucko",
+				"Commander",
+				"Demo",
+				"Exhausted",
+				"Fire",
+				"Frosty",
+				"Honey",
+				"Rage",
+				"Riley",
+				"Shocked",
+				"Baby",
+				"Carpenter",
+				"Demon",
+				"Diamond",
+				"Lion",
+				"Music",
+				"Ninja",
+				"Shy",
+				"Buoyant",
+				"Fuzzy",
+				"Precise",
+				"Spicy",
+				"Tadpole",
+				"Vector",
+			}),
+			UI.Switch("Must Be Gifted", "hive_rj_gifted", true),
+			UI.Switch("Replace Ungifted Mythic Bees", "hive_rj_mythic", false),
+			UI.Slider("Royal Jelly Limit (thousands)", "hive_rj_limit", 1, 500, 10),
+		}, { Enabled_D = true }),
+
+		UI.Folder("Mutations", {
+			UI.Label("Feeds Bitterberries to these bees until each has one of the wanted mutations."),
+
+			UI.Switch("Auto Mutations", "hive_mutations", false),
+			UI.TextBox("Slots, like 4,9 1,10", "hive_mutations_slots", ""),
+			UI.Dropdown("Wanted Mutations", "hive_mutation_types", {
+				"Convert Amount x",
+				"Convert Amount +",
+				"Gather Amount x",
+				"Gather Amount +",
+				"Attack x",
+				"Attack +",
+				"Energy",
+				"Instant Conversion",
+				"Movespeed",
+				"Critical Chance",
+				"Ability Rate",
+			}, nil, { Multiple = true }),
+			UI.Switch("Use Neonberries", "hive_neonberry", true, {
+				Tooltip = "A radioactive bee mutates ten times as often. One Neonberry lasts about 10 minutes.",
+			}),
+			UI.Slider("Bitterberry Limit", "hive_berry_limit", 10, 5000, 500, { Step = 10 }),
+		}, { Right = true, Enabled_D = true }),
+	}),
+
 	UI.NavBar("Progression", {
 		UI.Folder("Progression", {
 			UI.Label("Buys gear, hive slots and basic eggs in order. Route: blue."),
@@ -251,26 +325,6 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 
 		-- stylua: ignore
 		UI.Label("Warning: Buying all at once using custom amounts that are not possible in the game (basic eggs >1) could be detected, use at your own risk"),
-		UI.Space(10),
-
-		UI.Switch("Auto Royal Jelly", "hive_rj", false, { Bee = true }),
-		UI.Switch("Stop On Any Gifted", "hive_rj_stop_gifted", false),
-		UI.Dropdown("Bee Types (RJ)", "hive_rj_bee_types", nil, nil, { Multiple = true }),
-		UI.Dropdown("Stop On Bee Rarity", "hive_rj_rarity", {
-			"Any Common",
-			"Any Rare",
-			"Any Epic",
-			"Any Legendary",
-			"Any Mythic",
-		}, nil, { Multiple = true }),
-		UI.Space(10),
-
-		UI.Switch("Auto Mutations", "hive_mutations", false, { Bee = true }),
-		UI.Switch("Use Neonberry", "hive_neonberry", true),
-		UI.Dropdown("Feed Type", "hive_feed_type", { "Bitterberry", "Royal Jelly" }, "Bitterberry"),
-		UI.Slider("Feed Amount", "hive_feed_amount", 1, 200, 50),
-		UI.Dropdown("Bee Types", "hive_mutations_bee_types", nil, nil, { Multiple = true }),
-		UI.Button("Configure Mutations", "hive_mutations_open"),
 		UI.Space(10),
 
 		UI.Switch("Auto Level Up Hive", "hive_lvl_up", false),
