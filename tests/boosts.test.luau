@@ -102,6 +102,17 @@ assert(wiggle and wiggle <= 10, "a wiggle of 0.1% is not filling")
 local at = blocked_after(falling)
 assert(at and at <= 10, "a full bag must convert within 10 seconds")
 
+-- Back from an errand with a big bag: nothing is known yet, so it takes a few seconds of watching first.
+do
+	local watch = Core.BagWatch()
+	for t = 1, 5 do
+		watch(1000 + t * 50, 100, t)
+	end
+	assert(not watch(1250, 100, 60), "full right after a gap")
+	assert(not watch(1250, 100, 63), "full too soon after a gap")
+	assert(watch(1250, 100, 67), "still full after watching it")
+end
+
 -- A booster is pressed with an empty bag, but never waits longer than ten minutes.
 assert(Core.WaitForConvert(3200, 300, 0), "a bag to convert first")
 assert(Core.WaitForConvert(2380, 2500, 0), "nearly full, although under the capacity shown in a field")

@@ -1,4 +1,5 @@
 const State = require("@s/state")
+const StateConfig = require("@s/core/config").State
 const Context = State.Context
 
 const Services = require("@s/services")
@@ -31,15 +32,29 @@ return function(field: string, max_seconds: number, quiet: number): boolean
 	local last_seen = start
 
 	while os.clock() - start < max_seconds and RunService.Heartbeat:Wait() do
+		--Farm clears the context, so a cancel that came during the wait has to be seen first
+		if not State.Active or not StateConfig.autofarm or Context.Cancelled and State.Humanoid.Health > 0 then
+			return false
+		end
+
 		if State.Humanoid.Health == 0 then
 			Player.CharacterAdded:Wait()
 			task.wait(1)
 			return false
 		end
 
-		Farm({ Loot = true, Loot2 = true, IgnorePrio = true, IgnoreFlower = true, IgnoreConvert = true })
+		Farm({
+			Loot = true,
+			Loot2 = true,
+			IgnorePrio = true,
+			IgnoreFlower = true,
+			IgnoreConvert = true,
+			IgnoreSprinklers = true,
+			IgnoreMats = true,
+		})
 
-		if Context.Cancelled then
+		--dying cancels too; the top of the loop waits for the respawn
+		if Context.Cancelled and State.Humanoid.Health > 0 then
 			return false
 		end
 

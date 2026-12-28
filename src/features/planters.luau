@@ -19,6 +19,13 @@ const function Read(id: number): any?
 	return nil
 end
 
+--the game only sets Puffshroom when the planter loads; one that starts smoking later just gets the particles
+const function is_smoking(planter: any): boolean
+	const bulb = planter.BulbPart
+	const spores = if bulb then bulb:FindFirstChild("PuffshroomSpores") else nil
+	return planter.Puffshroom == true or spores ~= nil and spores.Enabled
+end
+
 const function get_planted(): { any }
 	const planted = {}
 	for _, planter in live_planters() do
@@ -28,7 +35,7 @@ const function get_planted(): { any }
 				Type = planter.Type,
 				Field = Field.Find(planter.Pos),
 				Growth = planter.GrowthPercent,
-				Puffshroom = planter.Puffshroom,
+				Puffshroom = is_smoking(planter),
 			})
 		end
 	end
@@ -87,6 +94,15 @@ const function UpdateLabels(world: any)
 	end
 end
 
+const function ClearLabels()
+	for index = 1, Core.MAX_PLANTED do
+		const update = Config.GetUpdateEvent("planters_timer" .. index)
+		if update then
+			update(`Planter {index}: Auto Planters is off`)
+		end
+	end
+end
+
 --"Farm In Field": the field of the planter that has the least left to grow
 const function FarmField(): string?
 	const values = Config.State :: any
@@ -103,10 +119,12 @@ const function FarmField(): string?
 	end
 
 	local field: string?
-	local growth = -1
-	for _, planted in get_planted() do
-		if planted.Field and planted.Growth < 1 and planted.Growth > growth then
-			growth = planted.Growth
+	local least = math.huge
+	const world = World({})
+	for _, planted in world.Planted do
+		const left = Core.SecondsLeft(world, planted)
+		if planted.Field and planted.Growth < 1 and left < least then
+			least = left
 			field = planted.Field
 		end
 	end
@@ -118,5 +136,6 @@ return {
 	World = World,
 	NectarHours = NectarHours,
 	UpdateLabels = UpdateLabels,
+	ClearLabels = ClearLabels,
 	FarmField = FarmField,
 }

@@ -45,6 +45,10 @@ end
 
 --- The field to farm before any errand, because it has a strong boost.
 const function HoldField(): string?
+	if not StateConfig.boosters_enabled or not StateConfig.boosters_first then
+		return nil
+	end
+
 	const field = FarmField() or StateConfig.field
 	return if Core.Hold(running_boosts(), workspace:GetServerTimeNow(), field) then field else nil
 end

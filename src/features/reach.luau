@@ -23,13 +23,16 @@ return function(position: Vector3, name: string?): boolean
 		if State.Humanoid.Health > 0 and Move(position, name) then
 			return true
 		end
-		if Context.Cancelled then
+		if Context.Cancelled or attempt == TRIES then
 			return false
 		end
 
 		WaitWhile(function()
 			return not Context.Cancelled
 		end, 0.5 * attempt)
+		if Context.Cancelled then
+			return false
+		end
 	end
 	return false
 end

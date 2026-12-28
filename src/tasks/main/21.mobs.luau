@@ -22,6 +22,8 @@ const CHECK_SECONDS = 3
 const FIGHT_MAX_SECONDS = 90
 const NO_SHOW_SECONDS = 10
 const RETRY_SECONDS = 180
+const DIED_SECONDS = 900
+const EMPTY_VISIT_SECONDS = 60
 const DODGE_RADIUS = 14
 const MOB_RANGE = 90
 
@@ -99,14 +101,23 @@ Manager.Add("mobs", function(context)
 	local killed = 0
 	const left = table.clone(target.Spawners)
 
+	const function died(): boolean
+		if State.Humanoid.Health > 0 then
+			return false
+		end
+		--too strong for now, so farm for a while instead of walking straight back
+		console.Warn("Died while killing mobs in", field)
+		for _, spawner in left do
+			blocked_until[spawner] = os.clock() + DIED_SECONDS
+		end
+		Player.CharacterAdded:Wait()
+		task.wait(1)
+		return true
+	end
+
 	while #left > 0 and os.clock() - start < FIGHT_MAX_SECONDS and RunService.Heartbeat:Wait() do
-		if State.Humanoid.Health == 0 then
-			console.Warn("Died while killing mobs in", field)
-			for _, spawner in left do
-				blocked_until[spawner] = os.clock() + RETRY_SECONDS
-			end
-			Player.CharacterAdded:Wait()
-			task.wait(1)
+		--Farm clears the context, so a cancel that came during the wait has to be seen first
+		if died() or Context.Cancelled or not State.Active or not StateConfig.autofarm then
 			return false
 		end
 
@@ -117,8 +128,9 @@ Manager.Add("mobs", function(context)
 			break
 		end
 
-		Farm({ IgnoreConvert = true, Avoid = avoid })
-		if Context.Cancelled then
+		Farm({ IgnoreConvert = true, IgnoreSprinklers = true, IgnoreMats = true, Avoid = avoid })
+		--dying cancels too, so look at that first
+		if died() or Context.Cancelled then
 			return false
 		end
 
@@ -137,9 +149,12 @@ Manager.Add("mobs", function(context)
 	if killed > 0 then
 		console.Log("Killed", killed, "mobs in", field)
 		Loot(field, 12, 2)
+		next_check = 0
+	else
+		--nothing came: farm before trying the next field
+		next_check = os.clock() + EMPTY_VISIT_SECONDS
 	end
 
-	next_check = 0
 	return false
 end, nil, { "Passive" })
 
@@ -157,7 +172,8 @@ refresh()
 for _, id in SETTINGS do
 	Config.OnChange(id, refresh)
 end
-Config.OnChange("quest_enabled", refresh)
+--a setting has one OnChange callback, and other quest tasks need this one too
+Config.Subscribe("quest_enabled", refresh)
 Config.OnChange("quest_mobs", refresh)
 
 return nil

@@ -74,7 +74,8 @@ const function refresh()
 end
 
 refresh()
-Config.OnChange("quest_enabled", refresh)
+--a setting has one OnChange callback, and other quest tasks need this one too
+Config.Subscribe("quest_enabled", refresh)
 Config.OnChange("quest_feed_bees", refresh)
 
 return nil

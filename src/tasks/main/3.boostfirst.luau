@@ -1,6 +1,4 @@
 const Manager = require("@s/core/manager")
-const Config = require("@s/core/config")
-const StateConfig = Config.State
 
 const State = require("@s/state")
 const Field = require("@s/movement/field")
@@ -22,12 +20,7 @@ Manager.Add("boostfirst", function()
 	return "farm"
 end)
 
-const function refresh()
-	Manager.Cancel("boostfirst", StateConfig.boosters_enabled and StateConfig.boosters_first, State.Task1, "Cancelled", true)
-end
-
-refresh()
-Config.OnChange("boosters_enabled", refresh)
-Config.OnChange("boosters_first", refresh)
+--HoldField looks at the settings itself: a setting has one OnChange callback, and 23.toys uses the one of "boosters_enabled"
+Manager.EnabledTasks.boostfirst = true
 
 return nil

@@ -48,13 +48,15 @@ local function run(boosted: boolean): (number, number, number)
 		["@s/core/manager"] = { Add = function(_, fn) step = fn end, EnabledTasks = {} },
 		["@s/core/config"] = { State = {
 			convert_honey = true, convert_honey_at = 95, convert_balloon = true, convert_balloon_bag = true, convert_balloon_at = 45,
+			convert_after_boost = true,
 		} },
 		["@s/remotes"] = {
 			Cache = function() return { HiveBalloon = balloon > 0 and {} or nil, PlayerActiveTimes = {}, Eggs = {} } end,
 			GetBuffInfo = function(name) return if name == "Balloon Blessing" then clock + 1000 - 600 else nil end,
 			Button = function() phase.Value = "Making Honey" end,
 		},
-		["@s/movement/field"] = { Find = function() return nil end },
+		-- the trip starts in the field
+		["@s/movement/field"] = { Find = function() return if clock == 0 then "Field" else nil end },
 		["@s/features/boosts"] = {
 			BagWatch = function() return function() return true end end,
 			DelayConvert = function() return boosted end,

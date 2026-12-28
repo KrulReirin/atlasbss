@@ -182,16 +182,22 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 
 	const stats = Player.CoreStats
 	--a bag that takes no more pollen: neither a star nor a field boost earns anything now
-	const blocked = bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+	--only in a field, because the capacity shown elsewhere is many times smaller
+	const blocked = StateConfig.convert_after_boost
+		and FindField(root.Position) ~= nil
+		and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
 
 	if
 		instant
-		and not blocked
 		and (
-			StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
-			or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
-			or StateConfig.gummy_star and Remotes.GetBuffInfo("Gummy Star Aura")
-			or Remotes.GetBuffInfo("Festive Blessing")
+			Remotes.GetBuffInfo("Festive Blessing")
+			or not blocked
+				and (
+					StateConfig.pop_star
+						and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
+					or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
+					or StateConfig.gummy_star and Remotes.GetBuffInfo("Gummy Star Aura")
+				)
 		)
 	then
 		return nil

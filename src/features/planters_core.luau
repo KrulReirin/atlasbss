@@ -92,7 +92,23 @@ const function GrownHours(world: World, planted: Planted): number
 	return planted.Growth * def.MaxGrowth / speed / 3600
 end
 
+const function SecondsLeft(world: World, planted: Planted): number
+	const def = world.Defs[planted.Type]
+	if not def then
+		return math.huge
+	end
+
+	const field = planted.Field
+	const speed = GrowthMultiplier(def, field, if field then world.FieldColor[field] else nil)
+	return math.max(0, (1 - planted.Growth) * def.MaxGrowth / speed)
+end
+
 const function is_ready(values: Values, prefix: string, world: World, planted: Planted): boolean
+	--it could not be reached a moment ago, so do the others first
+	if world.Blocked[`{planted.Type}|{planted.Field}`] then
+		return false
+	end
+
 	if values[prefix .. "ignore_smoking"] and planted.Puffshroom then
 		return false
 	end
@@ -254,8 +270,9 @@ const function cycles(values: Values, world: World, memory: Memory): Action?
 	end
 
 	-- Planters from outside the cycle hold a slot, so clear them once they are fully grown.
+	const own_prefix = `planters_cycles_cycle{memory.Cycle}_`
 	for _, planted in world.Planted do
-		if planted.Growth >= 1 then
+		if planted.Growth >= 1 and is_ready(values, own_prefix, world, planted) then
 			local ours = false
 			for _, entry in cycle_entries(values, assert(memory.Cycle)) do
 				ours = ours or entry.Type == planted.Type and entry.Field == planted.Field
@@ -450,13 +467,11 @@ const function FormatTimer(world: World, planted: Planted): string
 		return `{planted.Type}: {percent}`
 	end
 
-	const field = planted.Field
-	const speed = GrowthMultiplier(def, field, if field then world.FieldColor[field] else nil)
-	const left = math.max(0, (1 - planted.Growth) * def.MaxGrowth / speed)
+	const left = SecondsLeft(world, planted)
 	return string.format(
 		"%s, %s: %s, %dh %02dm left",
 		planted.Type,
-		field or "?",
+		planted.Field or "?",
 		percent,
 		left // 3600,
 		left % 3600 // 60
@@ -469,6 +484,7 @@ return {
 	DisplayName = DisplayName,
 	GrowthMultiplier = GrowthMultiplier,
 	GrownHours = GrownHours,
+	SecondsLeft = SecondsLeft,
 	FormatTimer = FormatTimer,
 	MAX_PLANTED = MAX_PLANTED,
 }

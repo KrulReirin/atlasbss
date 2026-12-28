@@ -108,9 +108,12 @@ const RISE = 1.002
 --- Tells when the bag takes no more pollen: past its capacity and not risen for a few seconds. The capacity in
 --- the game's stats leaves out field and colour bonuses, so passing it alone does not mean full.
 const function BagWatch(): (pollen: number, capacity: number, now: number) -> boolean
-	local last, rose_at = 0, 0
+	local last, rose_at, called_at = 0, 0, -math.huge
 	return function(pollen, capacity, now)
-		if pollen > last * RISE or pollen < capacity then
+		--after an errand nothing is known about the bag, so start counting again
+		const gap = now - called_at >= FULL_SECONDS
+		called_at = now
+		if gap or pollen > last * RISE or pollen < capacity then
 			rose_at = now
 			last = pollen
 		end

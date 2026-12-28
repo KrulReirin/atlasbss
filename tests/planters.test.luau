@@ -409,5 +409,45 @@ test("every setting it reads exists in the UI", function()
 	eq(table.concat(names, ","), "")
 end)
 
+test("a planter that cannot be reached does not hold up the others", function()
+	local values: any = { planters_nectar_preset = "Blue" }
+	for slot, name in { "Candy Planter", "Tacky Planter" } do
+		values[`planters_manual_planter{slot}_planter`] = name
+		values[`planters_manual_planter{slot}_harvest`] = true
+	end
+	for _, method in { "Manual", "Nectar", "Cycles" } do
+		values.planters_method = method
+		values.planters_cycles_cycle1_planter1, values.planters_cycles_cycle1_field1 = "Candy Planter", "Rose Field"
+		values.planters_cycles_cycle1_planter2, values.planters_cycles_cycle1_field2 = "Tacky Planter", "Pumpkin Patch"
+		local action = Core.Next(values, world({
+			Planted = {
+				{ ID = 1, Type = "Candy", Field = "Rose Field", Growth = 1 },
+				{ ID = 2, Type = "Tacky", Field = "Pumpkin Patch", Growth = 1 },
+			},
+			Blocked = { ["Candy|Rose Field"] = true },
+		}), memory())
+		eq(action and action.ID, 2, method)
+	end
+end)
+
+test("a smoking planter from outside the cycle stays when asked", function()
+	local values: any = { planters_method = "Cycles" }
+	values.planters_cycles_cycle1_planter1, values.planters_cycles_cycle1_field1 = "Candy Planter", "Rose Field"
+	for _, keep in { true, false } do
+		values.planters_cycles_cycle1_ignore_smoking = keep
+		local action = Core.Next(values, world({
+			Inventory = {},
+			Planted = { { ID = 9, Type = "Tacky", Field = "Pumpkin Patch", Growth = 1, Puffshroom = true } },
+		}), memory())
+		eq(action == nil, keep, `keep {keep}`)
+	end
+end)
+
+test("time left counts the planter's length, not only its percentage", function()
+	local long = Core.SecondsLeft(world(), { ID = 1, Type = "Plenty", Field = "Rose Field", Growth = 0.9 })
+	local short = Core.SecondsLeft(world(), { ID = 2, Type = "Plastic", Field = "Rose Field", Growth = 0.8 })
+	assert(short < long, `{short} {long}`)
+end)
+
 print(`{passed} passed, {failed} failed`)
 process.exit(if failed > 0 then 1 else 0)
