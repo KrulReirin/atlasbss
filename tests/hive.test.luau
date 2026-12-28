@@ -25,7 +25,7 @@ for _, rarity in { "Common", "Rare", "Epic", "Legendary", "Mythic", "Event" } do
 					if action == "roll" then
 						assert(rarity ~= "Event", "event bees are kept")
 						assert(ours or not gifted, "a gifted bee of the hive is kept")
-						assert(rarity ~= "Mythic" or mythic and not gifted and not ours, "mythics are kept")
+						assert(rarity ~= "Mythic" or mythic and not gifted, "mythics are kept")
 					else
 						assert(gifted or rarity == "Mythic" or rarity == "Event", "ordinary bees are rolled")
 					end

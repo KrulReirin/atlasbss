@@ -24,6 +24,8 @@ type Work = {
 	Next: () -> Core.Slot?,
 	--- One step at the hive. Returns the items used, or nil when it failed.
 	Step: (slot: Core.Slot) -> number?,
+	--- Runs when the feature is switched.
+	Reset: (() -> ())?,
 	Begin: (() -> ())?,
 	End: (() -> ())?,
 }
@@ -106,6 +108,9 @@ const function add_task(name: string, work: Work)
 	const function refresh()
 		next_check = 0
 		work.Spent = 0
+		if work.Reset then
+			work.Reset()
+		end
 		Manager.Cancel(name, StateConfig[work.Setting], State.Task1, "Cancelled", true)
 	end
 
@@ -128,6 +133,10 @@ local jelly: Work
 jelly = {
 	Setting = "hive_rj",
 	Spent = 0,
+	Reset = function()
+		table.clear(ours)
+		table.clear(warned)
+	end,
 	Limit = function()
 		return StateConfig.hive_rj_limit * 1000
 	end,
@@ -176,7 +185,7 @@ jelly = {
 		if used then
 			ours[`{slot.X},{slot.Y}`] = true
 			const bee = Hive.Bee(slot)
-			assert(State.Console).Status(nil, "Royal Jelly:", jelly.Spent + used, "used, now", text_of(bee))
+			assert(State.Console).Status(true, "Royal Jelly:", jelly.Spent + used, "used, now", text_of(bee))
 			if bee and bee.Type == StateConfig.hive_rj_bee and (not StateConfig.hive_rj_gifted or Core.IsGifted(bee)) then
 				assert(State.Console).Log("Rolled a", text_of(bee), "in slot", `{slot.X},{slot.Y}`)
 			end
@@ -220,7 +229,7 @@ mutations = {
 
 		const used = Hive.Feed(slot, "Bitterberry", BERRIES)
 		if used then
-			assert(State.Console).Status(nil, "Mutations:", mutations.Spent + used, "Bitterberries used")
+			assert(State.Console).Status(true, "Mutations:", mutations.Spent + used, "Bitterberries used")
 			const now = Hive.Bee(slot)
 			if now and Core.HasMutation(now, StateConfig.hive_mutation_types :: any) then
 				assert(State.Console).Log("Mutated the", text_of(now), "in slot", `{slot.X},{slot.Y}`)

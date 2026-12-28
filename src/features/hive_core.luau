@@ -52,7 +52,7 @@ const function IsGifted(bee: Bee): boolean
 end
 
 --- What Royal Jelly may do with a bee: "done" is the wanted bee, "keep" a bee that must not be lost.
---- `ours` is true for a bee that these rolls brought; a mythic is kept even then.
+--- `ours` is true for a bee that these rolls brought. A gifted mythic is always kept.
 const function Jelly(
 	bee: Bee,
 	rarity: string?,
@@ -66,7 +66,7 @@ const function Jelly(
 	elseif not rarity or rarity == "Event" or bee.Equips and next(bee.Equips) ~= nil then
 		return "keep"
 	elseif rarity == "Mythic" then
-		return if replace_mythic and not ours and not IsGifted(bee) then "roll" else "keep"
+		return if replace_mythic and not IsGifted(bee) then "roll" else "keep"
 	end
 	return if IsGifted(bee) and not ours then "keep" else "roll"
 end
