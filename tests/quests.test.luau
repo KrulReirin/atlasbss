@@ -73,5 +73,17 @@ assert(Core.LowestBee({ x1 = { y1 = {} } }) == nil)
 
 -- Every quest type the scan can give "Feed" to must have a task that acts on it.
 assert(fs.readFile("src/features/quests.luau"):find('"Feed Treats"', 1, true), "scan ignores feeding quests")
+
+--a field with a boss in it is left out
+do
+	local closed = { ["Coconut Field"] = true }
+	local fields = { Blue = {}, Red = {}, White = { "Coconut Field", "Spider Field" } }
+	local named = { Type = "Pollen", Field = "Coconut Field", Title = "a" }
+	local white = { Type = "Pollen", Color = "White", Title = "b" }
+	assert(Core.PickField({ named }, {}, fields, nil) == "Coconut Field")
+	assert(Core.PickField({ named }, {}, fields, nil, closed) == nil)
+	assert(Core.PickField({ named, white }, {}, fields, nil, closed) == "Spider Field")
+end
+
 print("quests: all passed")
 process.exit(0)

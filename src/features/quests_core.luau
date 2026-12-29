@@ -53,15 +53,28 @@ const function PickField(
 	list: { Quest },
 	values: { [string]: any },
 	fields: Fields,
-	current: string?
+	current: string?,
+	closed: { [string]: boolean? }?
 ): (string?, Quest?)
+	--a closed field is left out, so a colour quest goes to the next best field
+	const open: Fields = {}
+	for color, names in fields do
+		const list_open = {}
+		for _, name in names do
+			if not (closed and closed[name]) then
+				table.insert(list_open, name)
+			end
+		end
+		open[color] = list_open
+	end
+
 	local best_field: string?
 	local best_quest: Quest?
 	local best_score = 0
 
 	for index, quest in list do
-		const field = quest.Field or (if quest.Color then ColorField(quest.Color, values, fields) else nil)
-		if not field then
+		const field = quest.Field or (if quest.Color then ColorField(quest.Color, values, open) else nil)
+		if not field or closed and closed[field] then
 			continue
 		end
 

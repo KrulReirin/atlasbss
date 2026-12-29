@@ -8,6 +8,7 @@ const Quests = require("@s/features/quests")
 const Core = require("@s/features/quests_core")
 const QuestTasks = Quests.State.Tasks
 const Materials = require("@s/features/materials").Run
+const IsMobReady = require("@s/remotes").IsMobReady
 
 const REFRESH_SECONDS = 5
 local next_refresh = 0
@@ -24,7 +25,11 @@ Manager.Add("quests", function(context)
 		Blue = Field.ListBlue(),
 		Red = Field.ListRed(),
 		White = Field.ListWhite(),
-	}, State.FieldName)
+	}, State.FieldName, {
+		--their bosses kill us there again and again
+		["Coconut Field"] = IsMobReady("CoconutCrab") or nil,
+		["Stump Field"] = IsMobReady("StumpSnail") or nil,
+	})
 	if not field or not quest then
 		return true
 	end
