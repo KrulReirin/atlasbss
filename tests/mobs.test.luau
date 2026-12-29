@@ -84,5 +84,12 @@ test("changing a setting starts a new outing", function()
 	assert(outings.Go(true, 3, 1200))
 end)
 
+test("a mob counts as ready a moment after its timer", function()
+	local settled = Core.Settled(5)
+	assert(not settled("a", true, 0) and not settled("a", true, 4.9) and settled("a", true, 5))
+	assert(not settled("b", true, 6), "each mob on its own")
+	assert(not settled("a", false, 7) and not settled("a", true, 8) and settled("a", true, 13))
+end)
+
 print(`{passed} passed, {failed} failed`)
 process.exit(if failed > 0 then 1 else 0)

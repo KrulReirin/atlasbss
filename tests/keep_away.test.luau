@@ -63,7 +63,7 @@ local function fight(seed, speed, guarded)
 		mob = step(mob, mob_goal, 19 * FRAME)
 
 		local before = me
-		if guarded and target and Core.Closest(me, target, mob) < MOB_RANGE then
+		if guarded and target and Core.LeadsInto(me, target, mob, MOB_RANGE) then
 			target = nil
 		end
 		if guarded and not target then
@@ -71,8 +71,8 @@ local function fight(seed, speed, guarded)
 		end
 		if guarded and not target and escaping then
 			local seen = step(mob, mob_goal, 19 * 0.7)
-			if not goal or not Core.Good(me, goal, seen, RADIUS) then
-				goal = Core.Escape(me, seen, CENTER, SIZE, RADIUS + 3)
+			if not goal or not Core.Good(me, goal, { seen }, RADIUS) then
+				goal = Core.Escape(me, { seen }, CENTER, SIZE, RADIUS + 3)
 			end
 			me = step(me, goal, speed * FRAME)
 		else
@@ -130,10 +130,104 @@ for _, speed in { 72, 31 } do
 	end)
 end
 
+--two regular mobs run after the player and lunge at the place where the player was
+local function chase(seed, speed, mob_speed, guarded)
+	local random = generator(seed)
+	local center, size = { X = 0, Z = 0 }, { X = 90, Z = 70 }
+	local function place()
+		return { X = (random() - 0.5) * (size.X - 8), Z = (random() - 0.5) * (size.Z - 8) }
+	end
+	local circle, pass = if guarded then 24 else 14, 18
+	local me, target, goal, escaping = place(), nil, nil, false
+	local mobs = {}
+	for i = 1, 2 do
+		mobs[i] = { pos = place(), wait = 2 + random() * 2, lunge = 0, to = nil }
+	end
+	local hits = 0
+
+	for _ = 1, 20 / FRAME do
+		local seen = {}
+		for i, mob in mobs do
+			mob.wait -= FRAME
+			local gap = distance(mob.pos, me)
+			if mob.lunge > 0 then
+				mob.lunge -= FRAME
+				mob.pos = step(mob.pos, mob.to, 40 * FRAME)
+			elseif mob.wait <= 0 and gap < 25 then
+				mob.lunge, mob.wait, mob.to = 1, 4, { X = me.X, Z = me.Z }
+			elseif gap > 10 then
+				mob.pos = step(mob.pos, me, mob_speed * FRAME)
+			end
+			if distance(mob.pos, me) < 10 and (mob.hit or 0) <= 0 then
+				hits += 1
+				mob.hit = 1.5
+			end
+			mob.hit = (mob.hit or 0) - FRAME
+			seen[i] = mob.pos
+		end
+
+		if guarded and target then
+			for _, mob in seen do
+				if Core.LeadsInto(me, target, mob, pass) then
+					target = nil
+					break
+				end
+			end
+		end
+		if guarded and not target then
+			escaping = Core.Nearest(me, me, seen) < (if escaping then circle + 3 else circle)
+		end
+		if guarded and not target and escaping then
+			if not goal or not Core.Good(me, goal, seen, circle) then
+				goal = Core.Escape(me, seen, center, size, circle + 3)
+			end
+			me = step(me, goal, speed * FRAME)
+			continue
+		end
+		goal = nil
+		for _ = 1, 20 do
+			if target then
+				break
+			end
+			local try = place()
+			local free = true
+			for _, mob in seen do
+				free = free and distance(try, mob) >= circle
+					and (distance(me, mob) <= circle or Core.Closest(me, try, mob) >= circle)
+			end
+			target = if free then try else nil
+		end
+		if target then
+			me = step(me, target, speed * FRAME)
+			target = if distance(me, target) < 4 then nil else target
+		end
+	end
+	return hits
+end
+
+for _, speeds in { { 47, 16 }, { 31, 17 }, { 31, 25 } } do
+	test(`two chasing mobs, player {speeds[1]}, mobs {speeds[2]}`, function()
+		local hits, old_hits = 0, 0
+		for seed = 1, 60 do
+			hits += chase(seed, speeds[1], speeds[2], true)
+			old_hits += chase(seed, speeds[1], speeds[2], false)
+		end
+		print(`     hits {hits}, without the guard {old_hits}`)
+		assert(hits < old_hits * 0.5, "not much better than without the guard")
+	end)
+end
+
+test("walking away from a close mob is not given up", function()
+	local mob, me = { X = 0, Z = 0 }, { X = 8, Z = 0 }
+	assert(not Core.LeadsInto(me, { X = 40, Z = 0 }, mob, 18))
+	assert(Core.LeadsInto(me, { X = -40, Z = 0 }, mob, 18))
+	assert(Core.LeadsInto({ X = 40, Z = 10 }, { X = -40, Z = 10 }, mob, 18))
+end)
+
 test("a way out that leads through the mob is not taken", function()
 	local mob = { X = 77, Z = -161 }
 	local me = { X = 77, Z = -140 }
-	local out = Core.Escape(me, mob, CENTER, SIZE, 43)
+	local out = Core.Escape(me, { mob }, CENTER, SIZE, 43)
 	assert(out.Z > me.Z and distance(out, mob) >= 43, out.X .. ", " .. out.Z)
 end)
 

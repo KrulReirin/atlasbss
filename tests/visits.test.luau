@@ -8,7 +8,8 @@ type Case = { event: string, at: number, during: "farm" | "wait" }
 
 local mobs_core = fs.readFile("src/features/mobs_core.luau")
 mobs_core = mobs_core:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
-local Outings = luau.load(mobs_core, { debugName = "mobs_core" })().Outings
+local MobsCore = luau.load(mobs_core, { debugName = "mobs_core" })()
+local Outings, Settled = MobsCore.Outings, MobsCore.Settled
 
 -- Runs one visit in a world where nothing ever dies and one token always lies in the field.
 local function run(path: string, case: Case)
@@ -71,7 +72,8 @@ local function run(path: string, case: Case)
 		end },
 		["@s/remotes"] = { IsMobReady = function() return true end },
 		["@s/features/loot"] = function() return true end,
-		["@s/features/mobs_core"] = { Outings = Outings, Next = function(_, _, _, blocked)
+		["@s/features/keep_away"] = function() return true end,
+		["@s/features/mobs_core"] = { Outings = Outings, Settled = Settled, Next = function(_, _, _, blocked)
 			table.insert(asked, blocked)
 			return if blocked.A then nil else { Field = "Field", Spawners = { "A" } }
 		end, WantedMobs = function() return {} end },

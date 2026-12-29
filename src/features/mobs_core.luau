@@ -89,7 +89,22 @@ const function Outings(): { Go: (ready: boolean, now: number, pause_seconds: num
 	}
 end
 
+--- A mob needs a moment to appear after its timer ends: ready counts only after `seconds` in a row.
+const function Settled(seconds: number): (name: string, ready: boolean, now: number) -> boolean
+	const since: { [string]: number? } = {}
+	return function(name, ready, now)
+		if not ready then
+			since[name] = nil
+			return false
+		end
+		const first = since[name] or now
+		since[name] = first
+		return now - first >= seconds
+	end
+end
+
 return {
+	Settled = Settled,
 	SPAWNERS = SPAWNERS,
 	Next = Next,
 	Outings = Outings,
