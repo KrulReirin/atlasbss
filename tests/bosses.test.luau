@@ -60,4 +60,18 @@ for _ = 1, 2000 do
 	end
 end
 
+-- Looting goes on exactly while something in range has not run out: Tunnel Bear drops a line up to 200 studs long.
+for step = 0, 40 do
+	local distance = step * 10
+	for _, ends in { 5, 15, false } do
+		local left = Core.LootLeft({ {}, { [7] = { X = 600 - distance, Z = -46 } } }, function() return ends or nil end, 10, { X = 600, Z = -46 }, 300)
+		assert(left == (ends == 15 and distance <= 300), `loot {distance} studs away, ends {ends}`.."")
+	end
+end
+assert(not Core.LootLeft({ {}, {} }, function() return 99 end, 0, { X = 0, Z = 0 }, 300))
+-- the task must not stop after a fixed short time or look only next to the boss
+local task_source = fs.readFile("src/tasks/main/20.bosses.luau")
+assert(tonumber(task_source:match("const LOOT_SECONDS = (%d+)")) >= 45, "looting is cut short")
+assert(task_source:match('Name = "Tunnel Bear".-LootRange = (%d+)'), "no loot range for Tunnel Bear")
+
 print("bosses: all passed")
