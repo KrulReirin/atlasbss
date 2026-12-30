@@ -30,6 +30,7 @@ const RETRY_SECONDS = 300
 const START_SECONDS = 20
 const ROUND_SECONDS = 200
 const GROW_RANGE = 12
+const FULL_SECONDS = 5
 
 --- What the server tells about a rune of this player.
 type Entry = Core.Rune & { ID: number, Field: string, CFrame: CFrame }
@@ -137,10 +138,19 @@ const function climb(platform: BasePart): boolean
 	return not stopped()
 end
 
+--the round that was left with a full bag; it stays open until its time is over
+local left_round = false
+
+const function bag(): (number, number)
+	const stats = Player.CoreStats
+	return stats.Pollen.Value, stats.Capacity.Value
+end
+
 const function play(folder: Instance): boolean
 	const start = os.clock()
 	const climbed: { [number]: number? } = {}
 	local count = 0
+	local full_since: number?
 
 	Field.Set(FIELD)
 
@@ -159,6 +169,14 @@ const function play(folder: Instance): boolean
 			count += if climbed[id] then 0 else 1
 			climbed[id] = os.clock()
 		else
+			--nothing grows with a full bag
+			const pollen, capacity = bag()
+			full_since = if pollen >= capacity then full_since or os.clock() else nil
+			if full_since and os.clock() - full_since > FULL_SECONDS then
+				left_round = true
+				break
+			end
+
 			const target = if id then platforms[id] else nil
 			Farm({
 				SkipConvert = true,
@@ -183,8 +201,9 @@ Manager.Add("runes", function()
 
 	local folder = get_folder()
 	if not folder or #folder:GetChildren() == 0 then
+		left_round = false
 		const rune, action = ready_rune()
-		if not rune or not action then
+		if not rune or not action or action == "Press" and not Core.BagReady(bag()) then
 			return true
 		end
 
@@ -220,6 +239,10 @@ Manager.Add("runes", function()
 			next_check = os.clock() + RETRY_SECONDS
 			return false
 		end
+	end
+
+	if left_round then
+		return true
 	end
 
 	assert(State.Console).Status(nil, "Growing Bamboo Shoots")

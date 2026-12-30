@@ -56,6 +56,20 @@ test("a last shoot that needs pollen itself is farmed", function()
 	is(kind, id, nil, nil)
 end)
 
+test("a round only starts with a bag that stays open away from the home field", function()
+	-- main, 2026-12-31: 4.7B of 5.2B in Pine is over the 2.9B it can carry in Bamboo, so no shoot grew
+	assert(not Core.BagReady(4656, 5365))
+	assert(not Core.BagReady(3820, 4733))
+	for capacity = 1000, 10000, 500 do
+		for bag = 0, capacity, 50 do
+			if Core.BagReady(bag, capacity) then
+				assert(bag < capacity * 0.55 / 2, `{bag} of {capacity}`)
+			end
+		end
+		assert(Core.BagReady(0, capacity))
+	end
+end)
+
 test("no shoots, nothing to do", function()
 	assert(Core.Next({}, {}, 0) == nil)
 end)

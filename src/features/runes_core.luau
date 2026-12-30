@@ -31,6 +31,14 @@ const function Action(rune: Rune, fits: boolean, cooldown: number, change: numbe
 	return if rune.Closed or cooldown > 0 then nil else "Press"
 end
 
+-- Balloons and field bonuses stay behind, so the bag can hold little more than half as much in another field.
+-- A full bag takes no pollen, and then no shoot grows.
+const BAG_START = 0.2
+
+const function BagReady(bag: number, capacity: number): boolean
+	return bag <= capacity * BAG_START
+end
+
 const RETRY_LAST = 4
 -- The next shoot shows up a moment after the reward of the one before it.
 const NEXT_SHOOT = 2.5
@@ -80,5 +88,6 @@ end
 
 return {
 	Action = Action,
+	BagReady = BagReady,
 	Next = Next,
 }
