@@ -59,21 +59,19 @@ test("a bubble that ends before arrival is not reachable", function()
 	assert(not Core.Reachable(4, 0, 1, 0))
 end)
 
-test("priority matches both icon url forms, only for selected names", function()
+test("the icon number is found in both link forms", function()
 	local Core = load("src/listeners/functions/tokens_core.luau")
-	for name, id in Core.ICONS do
-		for _, url in { `rbxassetid://{id}`, `http://www.roblox.com/asset/?id={id}` } do
-			assert(Core.IsPriority({ [name] = true }, Core.AssetId(url)), name)
-			assert(not Core.IsPriority({}, Core.AssetId(url)), name)
-		end
+	for _, url in { "rbxassetid://1629649299", "http://www.roblox.com/asset/?id=1629649299" } do
+		assert(Core.AssetId(url) == 1629649299, url)
 	end
-	assert(not Core.IsPriority({ Focus = true }, Core.ICONS["Blue Boost"]))
-	assert(not Core.IsPriority({ Focus = true }, Core.AssetId("rbxasset://none")))
+	assert(Core.AssetId("rbxasset://none") == nil)
 end)
 
-test("the token setting exists and the live hook reads it", function()
-	assert(fs.readFile("src/ui_schema/2.farming.luau"):find('"priority_tokens"', 1, true), "no setting")
-	assert(fs.readFile("src/listeners/functions/tokens.luau"):find("StateConfig.priority_tokens", 1, true), "not read")
+test("the live hook reads the token setting and keeps what Smart Targets needs", function()
+	local hook = fs.readFile("src/listeners/functions/tokens.luau")
+	for _, part in { "StateConfig.priority_tokens", "Core.AssetId(icon)", "Asset = asset_id", "Field = field", "Rainbow = rainbow" } do
+		assert(hook:find(part, 1, true), part)
+	end
 end)
 
 print(`{passed} passed, {failed} failed`)

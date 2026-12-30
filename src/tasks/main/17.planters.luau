@@ -1,191 +1,157 @@
+const Types = require("@s/types")
 const Manager = require("@s/core/manager")
-const Config = require("@s/core/config")
-const StateConfig = Config.State
 
 const State = require("@s/state")
 const Context = State.Context
 
-const Services = require("@s/services")
-const WaitWhile = Services.WaitWhile
+const Config = require("@s/core/config")
+const StateConfig = Config.State
 
-const Remotes = require("@s/remotes")
+const GetPlanters = require("@s/remotes").GetPlanters
+const RetryAt = require("@s/features/planters").RetryAt
 
-const Field = require("@s/movement/field")
-const Reach = require("@s/features/reach")
-const Loot = require("@s/features/loot")
+const Quests = require("@s/features/quests")
+const QuestPlanters = require("@s/features/planters/quests")
 
-const Core = require("@s/features/planters_core")
-const Planters = require("@s/features/planters")
+const Nectars = require("@s/utils/constants/planters/nectars")
+const NectarPresets = require("@s/utils/constants/planters/nectar_presets")
 
-const CHECK_SECONDS = 2
-const RETRY_SECONDS = 120
-const LOOT_MAX_SECONDS = 20
-const PLACE_COOLDOWN = 3.5
-const ID_WAIT_SECONDS = 90
+type Method = {
+	read Check: () -> string?,
+	read Harvest: (planters: { Types.Planter }) -> boolean,
+	read Plant: () -> boolean,
+}
 
-const memory: any = { LastField = {} }
-const blocked_until: { [string]: number? } = {}
-local next_check, last_placed = 0, 0
-local waiting_since: number?
+const methods: { [string]: Method? } = {
+	Nectar = require("@s/features/planters/nectar"),
+	Cycles = require("@s/features/planters/cycles"),
+	Manual = require("@s/features/planters/manual"),
+}
 
-const function get_blocked(): { [string]: boolean? }
-	const now = os.clock()
-	const blocked = {}
-	for key, stamp in blocked_until do
-		if stamp and stamp > now then
-			blocked[key] = true
-		else
-			blocked_until[key] = nil
-		end
-	end
-	return blocked
+const CHECK_INTERVAL = 1
+local next_wake = 0
+
+const function disable(id: string, title: string, message: string)
+	Config.Set(id, false)
+	const notify = assert(State.Notify)
+	notify(title, message)
 end
 
-const function harvest(action: any): boolean
-	const planter = Planters.Read(action.ID)
-	if not planter then
+Manager.Add("planters", function()
+	if os.clock() < next_wake then
 		return true
 	end
 
-	const console = assert(State.Console)
-	const name = Core.DisplayName(action.Type)
-	const percent = string.format("%.1f%%", planter.GrowthPercent * 100)
-	console.Status(nil, "Harvesting", name, "in", action.Field or "?")
+	const method = if StateConfig.planters_enabled then methods[StateConfig.planters_method] else nil
+	const use_quests = StateConfig.quest_enabled and StateConfig.quest_planters
 
-	if not Reach(planter.Pos, action.Field) then
+	--config
+	const err = if method then method.Check() else nil
+
+	if err then
+		disable("planters_enabled", "Auto Planters", err)
 		return false
 	end
 
-	--same order as the game's own prompt
-	planter.Collected = true
-	const sent, message = pcall(function()
-		Planters.Collect(planter)
-	end)
-	if not sent then
-		planter.Collected = nil
-		console.Error("Could not harvest", name, tostring(message))
+	if use_quests and not next(StateConfig.quest_allowed_planters) then
+		disable("quest_planters", "Auto Quest Planters", "You must select at least one planter")
 		return false
 	end
 
-	WaitWhile(function()
-		return Planters.Read(action.ID) ~= nil
-	end, 8)
+	local quests: { Types.QuestData } = {}
+	if use_quests then
+		Quests.Refresh()
+		quests = Quests.State.Planters
+	end
 
-	const left = Planters.Read(action.ID)
-	if left then
-		left.Collected = nil
-		console.Error("Could not harvest", name)
+	--harvest
+	if QuestPlanters.Harvest(quests) then
 		return false
 	end
 
-	console.Log("Harvested", name, "at", percent, "in", action.Field or "?")
-	--the harvest worked, whatever happens while picking up the tokens
-	if action.Field then
-		Loot(action.Field, LOOT_MAX_SECONDS, 3)
-	end
-	return true
-end
-
-const function plant(action: any): boolean
-	const console = assert(State.Console)
-	const name = Core.DisplayName(action.Type)
-	const field = action.Field
-	console.Status(nil, "Planting", name, "in", field)
-
-	Field.Set(field)
-	if Field.Find(State.Root.Position) ~= field then
-		local target = assert(State.FieldPosition)
-		if field == "Coconut Field" then
-			target += Vector3.new(0, 0, -10)
+	if method then
+		const own: { Types.Planter } = {}
+		for _, planter in GetPlanters() do
+			if not QuestPlanters.IsForQuests(planter, quests) then
+				table.insert(own, planter)
+			end
 		end
 
-		if not Reach(target, field) or Field.Find(State.Root.Position) ~= field then
+		if method.Harvest(own) then
 			return false
 		end
 	end
 
-	const wait_left = PLACE_COOLDOWN - (os.clock() - last_placed)
-	if wait_left > 0 then
-		WaitWhile(function()
-			return not Context.Cancelled
-		end, wait_left)
-	end
-	if Context.Cancelled then
+	--plant
+	if not QuestPlanters.Plant(quests) or method and not method.Plant() or Context.Cancelled then
 		return false
 	end
 
-	last_placed = os.clock()
-	Remotes.Event.PlayerActivesCommand({ Name = name })
-
-	const function missing(): boolean
-		for _, planted in Planters.World({}).Planted do
-			if planted.Type == action.Type then
-				return false
-			end
-		end
-		return true
-	end
-
-	WaitWhile(function()
-		return missing()
-	end, 6)
-
-	if missing() then
-		console.Error("Could not plant", name, "in", field)
-		return false
-	end
-
-	console.Log("Planted", name, "in", field)
-	if action.Slot then
-		memory.LastField[action.Slot] = field
-	end
+	next_wake = os.clock() + CHECK_INTERVAL
 	return true
-end
-
-Manager.Add("planters", function(context)
-	if os.clock() < next_check then
-		return true
-	end
-	next_check = os.clock() + CHECK_SECONDS
-
-	if Planters.WaitingForIds() then
-		waiting_since = waiting_since or os.clock()
-		if os.clock() - waiting_since < ID_WAIT_SECONDS then
-			return true
-		end
-	else
-		waiting_since = nil
-	end
-
-	const world = Planters.World(get_blocked())
-	Planters.UpdateLabels(world)
-
-	const action: any = Core.Next(StateConfig :: any, world, memory)
-	if not action then
-		return true
-	end
-
-	const done = if action.Kind == "harvest" then harvest(action) else plant(action)
-	if not done and not context.Cancelled then
-		blocked_until[`{action.Type}|{action.Field}`] = os.clock() + RETRY_SECONDS
-	end
-
-	--go straight on to the next planter instead of walking back to the main field first
-	next_check = 0
-	return false
 end, nil, { "Passive" })
 
 const function refresh()
-	next_check = 0
-	table.clear(blocked_until)
-	if not StateConfig.planters_enabled then
-		Planters.ClearLabels()
+	next_wake = 0
+	table.clear(RetryAt)
+
+	const enabled = StateConfig.planters_enabled
+	const method = StateConfig.planters_method
+
+	const farm_field = method == "Nectar" and StateConfig.planters_nectar_farm_field
+		or method == "Manual" and StateConfig.planters_manual_farm_field
+
+	const t1 = State.Task1
+	Manager.Cancel("planters", enabled or StateConfig.quest_planters, t1, "Cancelled", true)
+	Manager.Cancel("planter_field", enabled and farm_field, t1, "Cancelled", true)
+end
+
+Config.OnChange("quest_planters", refresh)
+Config.OnChange("quest_allowed_planters", refresh)
+
+for id in Config.Defaults do
+	if
+		id == "planters_enabled"
+		or id == "planters_method"
+		or id:find("planters_manual_")
+		or id:find("planters_cycles_")
+		or id:find("planters_nectar_")
+	then
+		Config.OnChange(id, refresh)
 	end
-	Manager.Cancel("planters", StateConfig.planters_enabled, State.Task1, "Cancelled", true)
+end
+
+Config.OnChange("planters_nectar_preset", function(value, _old, loaded)
+	if not loaded then
+		const preset = if type(value) == "string" then NectarPresets[value] else nil
+
+		if preset then
+			for priority, nectar in preset do
+				const key = `planters_nectar_{string.lower(nectar.Name)}`
+				Config.Set(key, true, true)
+				Config.Set(key .. "_p", priority, true)
+				Config.Set(key .. "_min", nectar.Minimum, true)
+			end
+		end
+	end
+
+	refresh()
+end)
+
+const function set_custom(_value: Types.ConfigValue?, _old: Types.ConfigValue?, loaded: boolean?)
+	if not loaded then
+		Config.Set("planters_nectar_preset", "Custom", true)
+	end
+
+	refresh()
+end
+
+for _, nectar in Nectars do
+	const key = `planters_nectar_{string.lower(nectar)}`
+	Config.OnChange(key, set_custom)
+	Config.OnChange(key .. "_p", set_custom)
+	Config.OnChange(key .. "_min", set_custom)
 end
 
 refresh()
-Config.OnChange("planters_enabled", refresh)
-Config.OnChange("planters_method", refresh)
-
 return nil

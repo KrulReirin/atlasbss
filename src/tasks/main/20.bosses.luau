@@ -164,8 +164,8 @@ end
 const function loot_left(origin: Vector3, range: number): boolean
 	const buckets = {}
 	for _, field in Items.Field :: any do
-		table.insert(buckets, field.Token)
-		table.insert(buckets, field.PriorityTokenLoot)
+		table.insert(buckets, field.ItemToken)
+		table.insert(buckets, field.Sticker)
 		table.insert(buckets, field.TreatToken)
 	end
 	return Core.LootLeft(buckets, function(id)
@@ -182,19 +182,19 @@ const function loot(origin: Vector3, range: number)
 			last_seen = os.clock()
 		end
 		Farm({
-			Loot = true,
-			Loot2 = true,
+			NoFarm = true,
+			LootTreats = true,
 			Origin = origin,
 			Range = range,
-			IgnoreField = true,
-			IgnoreFlower = true,
+			NoField = true,
+			SkipFlower = true,
 			IgnorePrio = true,
 			IgnoreHeight = true,
-			IgnoreMask = true,
-			IgnoreMats = true,
-			IgnoreConvert = true,
-			IgnoreSprinklers = true,
-			IgnoreStatus = true,
+			SkipMask = true,
+			SkipMats = true,
+			SkipConvert = true,
+			SkipSprinklers = true,
+			SkipStatus = true,
 		})
 		RunService.Heartbeat:Wait()
 	end

@@ -33,8 +33,8 @@ end
 for _, scale in { 100, 5e4, 4e7 } do
 	local actions = run(300, function(t)
 		local at = t % 870
-		if at < 600 then return "setfield", scale, 0 end
-		if at < 810 then return "setfield", 0, scale * 15 end
+		if at < 600 then return "set_field", scale, 0 end
+		if at < 810 then return "set_field", 0, scale * 15 end
 		return "quests", 0, 0
 	end)
 	check(#actions == 0, `normal farming at {scale} was called stuck {#actions} times`)
@@ -44,7 +44,7 @@ end
 local function fight(seconds)
 	return function(t, tracker)
 		if t > 1200 and t < 1200 + seconds and not tracker.Blocked("mobs", t) then return "mobs", 0, 0 end
-		return "setfield", 1000, 0
+		return "set_field", 1000, 0
 	end
 end
 check(#run(60, fight(300)) == 0, "a five minute fight was skipped")
@@ -53,7 +53,7 @@ check(#run(60, fight(3000)) >= 1, "an endless fight was not noticed")
 -- the real case: one task that never ends. Farming must continue for nearly all of the time.
 local lost = 0
 local actions = run(600, function(t, tracker)
-	if tracker.Blocked("toys", t) then return "setfield", 1000, 0 end
+	if tracker.Blocked("toys", t) then return "set_field", 1000, 0 end
 	lost += 2
 	return "toys", 0, 0
 end)
@@ -62,7 +62,7 @@ check(lost / 36000 < 0.05, `a stuck task cost {math.floor(lost / 360)}% of ten h
 
 -- farming itself is stuck: reset first, then restart the loop, never skip farming
 local kinds = {}
-for _, entry in run(10, function() return "setfield", 0, 0 end) do table.insert(kinds, entry[2].Kind) end
+for _, entry in run(10, function() return "set_field", 0, 0 end) do table.insert(kinds, entry[2].Kind) end
 check(kinds[1] == "reset" and kinds[2] == "restart" and not table.find(kinds, "skip"), "wrong order: " .. table.concat(kinds, " "))
 
 -- a skipped task that does not stop leads to a restart
@@ -71,10 +71,10 @@ for _, entry in run(8, function() return "quests", 0, 0 end) do table.insert(kin
 check(kinds[1] == "skip" and table.find(kinds, "restart") ~= nil, "a task that ignores the skip was left running")
 
 -- crossing a field on the way (1% of the usual rate) is not progress; paused time does not count
-actions = run(60, function(t) if t < 1800 then return "setfield", 1000, 0 end return "claim", 10, 0 end)
+actions = run(60, function(t) if t < 1800 then return "set_field", 1000, 0 end return "claim", 10, 0 end)
 check(#actions > 0, "walking around was taken for farming")
 local tracker = Core.New()
-for t = 0, 3600, 2 do tracker.Clear() check(tracker.Update(t, { Task = "setfield", Pollen = 0, Honey = 0 }) == nil, "paused") end
+for t = 0, 3600, 2 do tracker.Clear() check(tracker.Update(t, { Task = "set_field", Pollen = 0, Honey = 0 }) == nil, "paused") end
 
 print(if failed == 0 then "stall: ok" else `stall: {failed} wrong`)
 process.exit(if failed == 0 then 0 else 1)

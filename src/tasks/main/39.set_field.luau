@@ -2,11 +2,10 @@ const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
 const Field = require("@s/movement/field")
 const State = require("@s/state")
-const Planters = require("@s/features/planters")
 const Boosts = require("@s/features/boosts")
 
-Manager.Add("setfield", function()
-	const field = Planters.FarmField() or Boosts.FarmField() or StateConfig.field
+Manager.Add("set_field", function()
+	const field = Boosts.FarmField() or StateConfig.field
 
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)
@@ -17,5 +16,5 @@ Manager.Add("setfield", function()
 	return "farm"
 end)
 
-Manager.EnabledTasks.setfield = true
+Manager.EnabledTasks.set_field = true
 return true

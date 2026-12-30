@@ -15,9 +15,9 @@ local modules = {
 	["@s/core/config"] = { State = {} },
 	["@s/listeners/state"] = { Items = items },
 	["@s/state"] = { Active = true, Context = {} },
-	["@s/core/manager"] = { EnabledTasks = {}, Cancel = function() end },
+	["@s/core/manager"] = { EnabledTasks = {}, Cancel = function() end, CancelTask1 = function() end, CancelTask2 = function() end },
 	["@s/services"] = { LocalPlayer = player },
-	["@s/core/listeners"] = { Add = function() end },
+	["@s/core/listeners"] = { Add = function() end, Get = function() return true end },
 	["@s/movement/field"] = { Find = function() end },
 }
 local function signal(set)

@@ -10,7 +10,7 @@ const Items = require("@s/listeners/state").Items
 const Field = require("@s/movement/field")
 const Farm = require("@s/tasks").Farm
 
-const LOOT_BUCKETS = { "Token", "BuffToken", "TreatToken", "PriorityToken", "PriorityTokenLoot", "TokenLink" }
+const LOOT_BUCKETS = { "ItemToken", "TreatToken", "Sticker" }
 
 const function has_loot(field: string): boolean
 	const bucket = (Items.Field :: any)[field]
@@ -44,13 +44,13 @@ return function(field: string, max_seconds: number, quiet: number): boolean
 		end
 
 		Farm({
-			Loot = true,
-			Loot2 = true,
+			NoFarm = true,
+			LootTreats = true,
 			IgnorePrio = true,
-			IgnoreFlower = true,
-			IgnoreConvert = true,
-			IgnoreSprinklers = true,
-			IgnoreMats = true,
+			SkipFlower = true,
+			SkipConvert = true,
+			SkipSprinklers = true,
+			SkipMats = true,
 		})
 
 		--dying cancels too; the top of the loop waits for the respawn

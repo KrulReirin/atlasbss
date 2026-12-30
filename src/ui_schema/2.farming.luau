@@ -1,6 +1,5 @@
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
-const Tokens = require("@s/listeners/functions/tokens_core")
 const IsBeesmas = require("@s/remotes").IsBeesmas
 
 const Services = require("@s/services")
@@ -100,10 +99,11 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Smart Targets", "smart_targets", false, {
 				Tooltip = "Walks to whatever adds the most pollen per second: tokens, petals, bubbles and leaves",
 			}),
-			UI.Dropdown("Priority Tokens", "priority_tokens", Tokens.Names(), nil, { Multiple = true }),
+			UI.Button("Priority Tokens", "priority_tokens_open"),
 		}, { Enabled = true }),
 
 		UI.Folder("Farm Settings", {
+			UI.Button("Farming Priorities", "farm_priorities_open"),
 			UI.Switch("Auto Gummy Star", "gummy_star", true),
 
 			UI.Switch("Farm Blooms", "blooms", false, { Settings = "blooms_open" }),
@@ -221,6 +221,7 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 
 			UI.Switch("Auto Honey Mask For Balloon", "convert_honey_mask", false),
 			UI.Switch("Auto Honey Mask For Honey Wreath", "convert_honey_mask_wreath", false, {
+				Tooltip = "Instant Convert also needs to be enabled with Honey Wreath selected",
 				ShowIf = { Id = IsBeesmas },
 			}),
 
@@ -269,6 +270,7 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Collect Tokens", "sprouts_collect", true, { Indent = true, ShowIf = { Id = "sprouts_plant" } }),
 			UI.TextBox("Amount To Plant", "sprouts_amount", nil, {
 				Number = true,
+				Clear = true,
 				Width = 178,
 				Indent = true,
 				ShowIf = { Id = "sprouts_plant" },

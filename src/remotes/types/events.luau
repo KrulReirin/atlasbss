@@ -1,12 +1,26 @@
 const Types = require("@s/types")
 
 export type ItemData = {
-	Name: Types.Material | "Sprinkler Builder" | "Coconut" | "Whirligig" | "Magic Bean" | string,
+	Name: Types.Material
+		| Types.PlanterTypeDisplayName
+		| "Sprinkler Builder"
+		| "Coconut"
+		| "Whirligig"
+		| "Magic Bean"
+		| string,
 }
 
 export type EquipData = {
 	Type: string,
 	Category: "Accessory" | "Collector",
+}
+
+export type EggTypes = {
+	[string]: {
+		DisplayName: string,
+		PluralDisplayName: string,
+		DonatableToWindShrine: boolean?,
+	},
 }
 
 export type Events = {
@@ -15,10 +29,13 @@ export type Events = {
 	StickerPrinterActivate: (egg_name: string) -> (),
 	PlanterModelCollect: (actor_id: number) -> (),
 	PlayerSettingsEvent: (setting: string, value: boolean) -> (),
+	PlanterModelCollect: (actor_id: number) -> (),
+	WindShrineTrigger: () -> (),
 
 	-- RemoteFunctions
 	BlenderCommand: (action: "PlaceOrder" | "StopOrder", order: { Recipe: string, Count: number }?) -> any,
 	NectarCondenser: (nectar: string) -> (),
 	RuneEvent: (action: "List" | "Press" | "Change", id: number?) -> (),
+	WindShrineDonation: (item: string, amount: number) -> (),
 	ItemPackageEvent: (action: string, data: EquipData) -> boolean,
 }

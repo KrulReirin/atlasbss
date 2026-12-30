@@ -45,7 +45,7 @@ local function run(boosted: boolean, task_name: string?): (number, number, numbe
 		end,
 	}
 	local modules = {
-		["@s/core/manager"] = { Add = function(_, fn) step = fn end, EnabledTasks = {} },
+		["@s/core/manager"] = { Add = function(_, fn) step = fn end, EnabledTasks = {}, Priorities = {} },
 		["@s/core/config"] = { State = {
 			convert_honey = true, convert_honey_at = 95, convert_balloon = true, convert_balloon_bag = true, convert_balloon_at = 45,
 			convert_after_boost = true,
@@ -61,6 +61,7 @@ local function run(boosted: boolean, task_name: string?): (number, number, numbe
 			BagWatch = function() return function() return true end end,
 			DelayConvert = function() return boosted end,
 		},
+		["@s/tasks/main/25.wreath"] = { Ready = function() return false end },
 		["@s/movement"] = { Move = function() return true end },
 		["@s/state"] = { Task1 = { Name = task_name or "toys" }, Context = {}, Root = {}, Character = {}, Console = { Status = function() end, Error = function() end } },
 		["@s/services"] = services,
@@ -89,7 +90,7 @@ assert(short < 60 and short_balloon > 100, `boosted: stayed {short} s, balloon l
 assert(full > 165 and full_balloon == 0, `not boosted: stayed {full} s, balloon left {full_balloon}`)
 
 -- Errands that came due at the hive start from the hive, not after a flight to the field.
-for _, name in { "setfield", "boostfirst" } do
+for _, name in { "set_field", "boostfirst" } do
 	local _, _, _, first, again = run(false, name)
 	assert(first == false, `{name}: went to the field before looking at the errands`)
 	assert(again == true, `{name}: must not hand over twice in a row`)

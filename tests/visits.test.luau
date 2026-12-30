@@ -115,7 +115,7 @@ for _, path in { MOBS, LOOT } do
 				local result = run(path, { event = event, at = at, during = during } :: any)
 				assert(result.seconds < at + 7, `{path}: {event} during {during} at {at} s ended after {result.seconds} s`)
 				for _, with in result.contexts do
-					assert(with.IgnoreSprinklers, `{path}: no sprinklers for a short visit`)
+					assert(with.SkipSprinklers, `{path}: no sprinklers for a short visit`)
 				end
 			end
 		end

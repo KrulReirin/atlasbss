@@ -155,7 +155,7 @@ Manager.Add("value", function(context)
 
 	-- Start over to compare again; the tasks after this one only run when nothing here is worth a walk
 	return false
-end, true, { "Loot", "IgnorePrio" }, assert(Manager.Priorities.petals) - 1)
+end, true, { "NoFarm", "IgnorePrio" }, assert(Manager.Priorities.petals) - 1)
 
 const function refresh()
 	Manager.EnabledTasks.value = StateConfig.smart_targets == true or nil

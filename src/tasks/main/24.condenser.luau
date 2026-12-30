@@ -8,7 +8,8 @@ const WaitWhile = require("@s/services").WaitWhile
 
 const Remotes = require("@s/remotes")
 const Reach = require("@s/features/reach")
-const NectarHours = require("@s/features/planters").NectarHours
+const GetNectarHours = require("@s/features/planters").GetNectarHours
+const Nectars = require("@s/utils/constants/planters/nectars")
 const Core = require("@s/features/condenser_core")
 
 const NAME = "Nectar Condenser"
@@ -21,7 +22,12 @@ const function vials_of(name: string): number
 end
 
 const function pick(): string?
-	const hours = NectarHours()
+	const hours: { [string]: number? } = {}
+	for _, name in Nectars do
+		const left = GetNectarHours(name)
+		hours[name] = if left > 0 then left else nil
+	end
+
 	const vials: { [string]: number? } = {}
 	for name in hours do
 		vials[name] = vials_of(name)

@@ -161,9 +161,9 @@ const function play(folder: Instance): boolean
 		else
 			const target = if id then platforms[id] else nil
 			Farm({
-				IgnoreConvert = true,
-				IgnoreSprinklers = true,
-				IgnoreMats = true,
+				SkipConvert = true,
+				SkipSprinklers = true,
+				SkipMats = true,
 				Origin = if target then target.Position else nil,
 				Range = if target then GROW_RANGE else nil,
 			})
