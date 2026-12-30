@@ -70,5 +70,6 @@ require("@s/tasks/farm/particles/34.leaves")
 require("@s/tasks/farm/avoid/35.flower")
 require("@s/tasks/farm/36.priorities")
 require("@s/tasks/farm/37.value")
+require("@s/tasks/farm/particles/38.petalstack")
 
 return true

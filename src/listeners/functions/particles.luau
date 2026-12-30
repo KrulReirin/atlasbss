@@ -16,6 +16,8 @@ const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
 const Puffshrooms = require("@s/features/puffshrooms")
+const PetalDue = require("@s/features/petal_stack").Due
+const GetBuffTile = require("@s/remotes").GetBuffTile
 const EnabledTasks = Manager.EnabledTasks
 const CancelTask1 = Manager.CancelTask1
 const CancelTask2 = Manager.CancelTask2
@@ -92,6 +94,11 @@ const function is_hidden(name: string): boolean
 	return StateConfig.hide_particles and not StateConfig.hide_particles_bl[name]
 end
 
+const function stack_due(): boolean
+	const tile = GetBuffTile("Blue Petal")
+	return not tile or PetalDue(tile.Combo or 1, tile.TimerDur - (workspace:GetServerTimeNow() - tile.TimerStart))
+end
+
 const function on_event(name: string, t: unknown): ...unknown
 	if name == "FallingStar" or name == "BeesmasLightsFallingStar" then
 		const data = t :: Types.ShowerEventData
@@ -122,6 +129,10 @@ const function on_event(name: string, t: unknown): ...unknown
 
 			EnabledTasks.petals = true
 			CancelTask2("petals")
+
+			if EnabledTasks.petalstack and data.Color == "Blue" and stack_due() then
+				CancelTask2("petalstack")
+			end
 		end
 
 		if is_hidden("Petals") then

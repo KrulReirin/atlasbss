@@ -30,6 +30,7 @@ export type StateConfig = {
 	gummy_star: boolean,
 	blooms: boolean,
 	petals: boolean,
+	petals_first: boolean,
 	lobs: boolean,
 	fuzzbombs: boolean,
 	leaves: boolean,

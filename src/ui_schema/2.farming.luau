@@ -108,6 +108,11 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 
 			UI.Switch("Farm Blooms", "blooms", false, { Settings = "blooms_open" }),
 			UI.Switch("Farm Petals", "petals", true, { Settings = "petals_open" }),
+			UI.Switch("Blue Petals First", "petals_first", false, {
+				Indent = true,
+				ShowIf = { Id = "petals" },
+				Tooltip = "Blue petals come before tokens and stars until the stack is full, and when it is about to run out",
+			}),
 			UI.Switch("Farm Lobs", "lobs", true, { Settings = "lobs_open" }),
 
 			UI.Switch("Farm Fuzz Bombs", "fuzzbombs", false),
