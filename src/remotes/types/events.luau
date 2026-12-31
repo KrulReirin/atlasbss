@@ -5,6 +5,7 @@ export type ItemData = {
 		| Types.PlanterTypeDisplayName
 		| "Sprinkler Builder"
 		| "Coconut"
+		| "Micro-Converter"
 		| "Whirligig"
 		| "Magic Bean"
 		| string,
@@ -13,14 +14,6 @@ export type ItemData = {
 export type EquipData = {
 	Type: string,
 	Category: "Accessory" | "Collector",
-}
-
-export type EggTypes = {
-	[string]: {
-		DisplayName: string,
-		PluralDisplayName: string,
-		DonatableToWindShrine: boolean?,
-	},
 }
 
 export type Events = {

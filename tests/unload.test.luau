@@ -52,6 +52,6 @@ end
 check("one connection after five loads", #connections == 1)
 check("the game's handler runs once", calls == 1)
 check(`one wrapper deep, got {deepest}`, deepest == 1)
-check("unload closes the websocket", fs.readFile("src/library/init.luau"):find("State.CloseSocket()", 1, true) ~= nil)
+check("unload closes the websocket", fs.readFile("src/cleanup.luau"):find("CloseWebsocket()", 1, true) ~= nil)
 print(if failed == 0 then "unload: all passed" else `unload: {failed} failed`)
 process.exit(if failed > 0 then 1 else 0)

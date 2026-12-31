@@ -70,7 +70,7 @@ for step = 0, 40 do
 end
 assert(not Core.LootLeft({ {}, {} }, function() return 99 end, 0, { X = 0, Z = 0 }, 300))
 -- the task must not stop after a fixed short time or look only next to the boss
-local task_source = fs.readFile("src/tasks/main/20.bosses.luau")
+local task_source = fs.readFile("src/tasks/main/bosses.luau")
 assert(tonumber(task_source:match("const LOOT_SECONDS = (%d+)")) >= 45, "looting is cut short")
 assert(task_source:match('Name = "Tunnel Bear".-LootRange = (%d+)'), "no loot range for Tunnel Bear")
 

@@ -4,7 +4,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local luau = require("@lune/luau")
 
-local source = fs.readFile("src/tasks/farm/1.convert.luau")
+local source = fs.readFile("src/tasks/farm/convert.luau")
 source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
 -- positions do not matter here: the player already stands at the hive
 source = source:gsub("%(root%.Position %- Shops%.MasterRoomShop%)%.Magnitude", "999")
@@ -61,7 +61,9 @@ local function run(boosted: boolean, task_name: string?): (number, number, numbe
 			BagWatch = function() return function() return true end end,
 			DelayConvert = function() return boosted end,
 		},
-		["@s/tasks/main/25.wreath"] = { Ready = function() return false end },
+		["@s/features/instant_convert"] = {
+			GetBagPercentage = function() return pollen.Value / services.LocalPlayer.CoreStats.Capacity.Value * 100 end,
+		},
 		["@s/movement"] = { Move = function() return true end },
 		["@s/state"] = { Task1 = { Name = task_name or "toys" }, Context = {}, Root = {}, Character = {}, Console = { Status = function() end, Error = function() end } },
 		["@s/services"] = services,

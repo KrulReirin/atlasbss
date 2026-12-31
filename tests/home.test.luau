@@ -4,7 +4,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local luau = require("@lune/luau")
 
-local source = fs.readFile(process.args[1] or "src/tasks/tabs/1.home.luau")
+local source = fs.readFile(process.args[1] or "src/startup/1.home.luau")
 source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
 
 local clock, step, honey, shown, reset = 0, 0, { Value = 1000 }, {}, nil

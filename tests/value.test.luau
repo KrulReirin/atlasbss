@@ -80,7 +80,7 @@ test("nothing to choose, or no speed, gives nothing", function()
 end)
 
 test("every Token Link icon goes to its own bucket", function()
-	assert(fs.readFile("src/listeners/functions/tokens.luau"):find(tostring(Core.TOKEN_LINK), 1, true))
+	assert(fs.readFile("src/listeners/hooks/tokens.luau"):find(tostring(Core.TOKEN_LINK), 1, true))
 end)
 
 print(`{passed} passed, {failed} failed`)

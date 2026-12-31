@@ -6,7 +6,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local Vector3 = roblox.Vector3
 
-local source = fs.readFile("src/tasks/farm/tokens/33.token.luau")
+local source = fs.readFile("src/tasks/farm/tokens/token.luau")
 source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
 
 local field, walked, run = nil, nil, nil
@@ -25,10 +25,10 @@ local modules = {
 		FieldName = "Pine",
 	},
 	["@s/core/config"] = { State = {} },
-	["@s/tasks/farm/avoid/32.overlap"] = function()
+	["@s/tasks/farm/overlap"] = function()
 		return true
 	end,
-	["@s/tasks/farm/check_range"] = function()
+	["@s/tasks/farm/utils/check_range"] = function()
 		return true
 	end,
 	["@s/movement"] = {
@@ -37,7 +37,7 @@ local modules = {
 			return true
 		end,
 	},
-	["@s/utils/hit"] = function()
+	["@s/tasks/farm/utils/hit"] = function()
 		return false
 	end,
 	["@s/listeners/state"] = { Items = items },

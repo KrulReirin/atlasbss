@@ -7,7 +7,7 @@ local luau = require("@lune/luau")
 
 local BOOSTERS = { "Field Booster", "Blue Field Booster", "Red Field Booster" }
 
-local source = fs.readFile("src/tasks/main/23.toys.luau")
+local source = fs.readFile("src/tasks/main/toys.luau")
 source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]const ", "local ")
 
 local warned = 0

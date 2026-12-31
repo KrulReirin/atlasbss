@@ -34,6 +34,7 @@ export type TaskSkipCondition =
 	"NoFarm"
 	| "NoField"
 	| "IgnoreTokenLink"
+	| "IgnorePrio"
 	| "NoWait"
 	| "SkipConvert"
 	| "SkipSprinklers"
@@ -68,7 +69,6 @@ export type Context = {
 	OneSprinkler: boolean?,
 
 	--tokens
-	IgnorePrio: boolean?,
 	IgnorePrioBuff: boolean?,
 	IgnoreHeight: boolean?,
 	LootOnly: boolean?,
@@ -132,7 +132,6 @@ export type State = {
 	Notify: Types.Notify?,
 
 	--- Set by the websocket integration; called on unload.
-	CloseSocket: (() -> ())?,
 }
 
 const character = Player.Character or Player.CharacterAdded:Wait() :: Model

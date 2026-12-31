@@ -7,11 +7,14 @@ const StateConfig = require("@s/core/config").State
 
 const Remotes = require("@s/remotes")
 const WindShrine = require("@s/features/wind_shrine")
+
+const Items = require("@s/listeners/state").Items
+const Farm = require("@s/tasks").Farm
+
 const Movement = require("@s/movement")
 const Reach = require("@s/features/reach")
 const Boosts = require("@s/features/boosts")
 const Field = require("@s/movement/field")
-const Farm = require("@s/tasks").Farm
 
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
@@ -32,6 +35,7 @@ const bee_reqs: { [string]: number? } = {
 	["Snow Machine"] = 10,
 	["Treat Dispenser"] = 10,
 	["Memory Match"] = 10,
+	["Instant Converter B"] = 10,
 
 	["Sprout Summoner"] = 15,
 	["Mythic Meteor Shower"] = 15,
@@ -44,10 +48,12 @@ const bee_reqs: { [string]: number? } = {
 	["Free Ant Pass Dispenser"] = 20,
 
 	["Sticker Printer"] = 25,
+	["Instant Converter C"] = 25,
 	["Onett's Lid Art"] = 30,
 	["Night Memory Match"] = 30,
 	["Free Robo Pass Dispenser"] = 30,
 
+	["Wind Shrine"] = 35,
 	["Extreme Memory Match"] = 35,
 	["Coconut Dispenser"] = 35,
 }
@@ -184,7 +190,7 @@ const function collect_loot(name: string, platform_pos: Vector3): boolean
 
 	const options: Types.Context = {
 		NoFarm = true,
-		LootOnly = true,
+		LootOnly = name ~= "Wind Shrine",
 		LootTreats = name ~= "Snow Machine" and name ~= "Honeystorm",
 
 		SkipMask = true,
@@ -201,20 +207,37 @@ const function collect_loot(name: string, platform_pos: Vector3): boolean
 
 		options.NoField = true
 		options.IgnorePrio = true
+		options.IgnoreTokenLink = true
 
 		if name == "Onett's Lid Art" then
 			options.IgnoreHeight = true
 		end
 	end
 
-	--todo snowflake priority.sprout["6087969886"] = true
+	const priority = if name == "Snow Machine" then "Snowflake" else nil
+	if priority then
+		Items.TaskPrioTokens[priority] = true
+	end
 
 	const old = table.clone(Context)
-	const end_time = os.clock() + (if field then 35 else 5)
+	const end_time = os.clock() + (if field then 35 else 8)
 
-	while not Context.Cancelled and State.Active and StateConfig.autofarm and os.clock() < end_time do
+	const bucket = assert(Items.Field[field or "None"])
+	local last_loot
+
+	while not Context.Cancelled and os.clock() < end_time do
+		if next(bucket.Sticker) or next(bucket.ItemToken) then
+			last_loot = os.clock()
+		elseif last_loot and os.clock() - last_loot > 3 then
+			break
+		end
+
 		Farm(options)
 		Heartbeat:Wait()
+	end
+
+	if priority then
+		Items.TaskPrioTokens[priority] = nil
 	end
 
 	if Context.Cancelled then
@@ -324,7 +347,6 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	end
 
 	if not activated then
-		--todo add a cooldown for individual toys
 		return true
 	end
 
@@ -341,7 +363,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	elseif name:find("Memory Match", 1, true) then
 		WaitWhile(function()
 			return not Context.Cancelled
-		end, 2)
+		end, 4)
 
 		-- menus task will handle it
 		return false
@@ -358,7 +380,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 			end
 
 			return true
-		end, 2)
+		end, 4)
 
 		return activated2 and not Context.Cancelled
 	end

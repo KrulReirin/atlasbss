@@ -199,8 +199,6 @@ const function Refresh()
 	end
 end
 
-State.CloseSocket = Close
-
 return {
 	Close = Close,
 	Connect = Refresh,

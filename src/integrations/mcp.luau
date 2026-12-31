@@ -1,6 +1,6 @@
 const State = require("@s/state")
 const Config = require("@s/core/config")
-const Profiles = require("@s/utils/config")
+const Profiles = require("@s/features/config/files")
 const Field = require("@s/movement/field")
 const Tasks = require("@s/core/tasks")
 const Schema = require("@s/ui_schema")

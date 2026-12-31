@@ -39,8 +39,8 @@ local function setup(config, bees)
 		} })()
 	end
 	modules["@s/features/mondo"] = load("src/features/mondo.luau")
-	load("src/tasks/main/19.mondo.luau")
-	load("src/tasks/main/3.boostfirst.luau")
+	load("src/tasks/main/mondo.luau")
+	load("src/tasks/main/boostfirst.luau")
 	world.task = tasks.mondo
 	world.boost = tasks.boostfirst
 	return world, state, items

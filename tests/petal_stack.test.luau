@@ -45,8 +45,9 @@ test("a full stack survives a wait of 5 seconds for the next bloom", function()
 end)
 
 test("the task runs before stars and tokens", function()
-	local text = fs.readFile("src/tasks/farm/particles/38.petalstack.luau")
-	assert(text:find("Manager.Priorities.showers) - 1", 1, true))
+	local text = fs.readFile("src/tasks/farm/particles/petalstack.luau")
+	local farm = luau.load(fs.readFile("src/tasks/order.luau"))().farm
+	assert(table.find(farm, "petalstack") == table.find(farm, "showers") - 1)
 	assert(not text:find("IgnorePrio", 1, true))
 end)
 

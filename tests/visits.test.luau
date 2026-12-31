@@ -107,7 +107,7 @@ local function run(path: string, case: Case)
 	}
 end
 
-local MOBS, LOOT = "src/tasks/main/21.mobs.luau", "src/features/loot.luau"
+local MOBS, LOOT = "src/tasks/main/mobs.luau", "src/features/loot.luau"
 for _, path in { MOBS, LOOT } do
 	for _, event in { "die", "cancel", "off" } do
 		for _, during in { "farm", "wait" } do

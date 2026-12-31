@@ -21,14 +21,14 @@ local function test(name: string, fn: () -> ())
 end
 
 test("the live hook uses the tested bubble rules and the sweeper expires bubbles", function()
-	local hook = fs.readFile("src/listeners/functions/particles.luau")
+	local hook = fs.readFile("src/listeners/hooks/particles.luau")
 	assert(hook:find("Bubble.Apply(Bubbles", 1, true), "particles.luau does not use bubbles_core")
-	local sweep = fs.readFile("src/listeners/hooks.luau"):match("expire_buckets = (%b{})")
+	local sweep = fs.readFile("src/listeners/expire_items.luau"):match("expire_buckets = (%b{})")
 	assert(sweep:find("Items.Bubble,", 1, true), "Items.Bubble is never expired")
 end)
 
 test("every tracked bubble ends when the game removes it", function()
-	local Core = load("src/listeners/functions/bubbles_core.luau")
+	local Core = load("src/listeners/hooks/bubbles_core.luau")
 	math.randomseed(1)
 	for id = 1, 200 do
 		local bucket = {}
@@ -40,7 +40,7 @@ test("every tracked bubble ends when the game removes it", function()
 end)
 
 test("pop removes, gold marks, unknown ids and untracked spawns are ignored", function()
-	local Core = load("src/listeners/functions/bubbles_core.luau")
+	local Core = load("src/listeners/hooks/bubbles_core.luau")
 	local bucket: any = {}
 	assert(not Core.Apply(bucket, { ID = 1, Action = "TurnGold" }, 0, true))
 	assert(not Core.Apply(bucket, { ID = 1, Action = "Spawn", Pos = {} }, 0, false))
@@ -53,14 +53,14 @@ test("pop removes, gold marks, unknown ids and untracked spawns are ignored", fu
 end)
 
 test("a bubble that ends before arrival is not reachable", function()
-	local Core = load("src/listeners/functions/bubbles_core.luau")
+	local Core = load("src/listeners/hooks/bubbles_core.luau")
 	assert(Core.Reachable(4, 0, 100, 30))
 	assert(not Core.Reachable(3, 0, 100, 30))
 	assert(not Core.Reachable(4, 0, 1, 0))
 end)
 
 test("the icon number is found in both link forms", function()
-	local Core = load("src/listeners/functions/tokens_core.luau")
+	local Core = load("src/listeners/hooks/tokens_core.luau")
 	for _, url in { "rbxassetid://1629649299", "http://www.roblox.com/asset/?id=1629649299" } do
 		assert(Core.AssetId(url) == 1629649299, url)
 	end
@@ -68,7 +68,7 @@ test("the icon number is found in both link forms", function()
 end)
 
 test("the live hook reads the token setting and keeps what Smart Targets needs", function()
-	local hook = fs.readFile("src/listeners/functions/tokens.luau")
+	local hook = fs.readFile("src/listeners/hooks/tokens.luau")
 	for _, part in { "StateConfig.priority_tokens", "Core.AssetId(icon)", "Asset = asset_id", "Field = field", "Rainbow = rainbow" } do
 		assert(hook:find(part, 1, true), part)
 	end
