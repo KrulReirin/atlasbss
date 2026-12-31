@@ -38,6 +38,13 @@ const function Answer(group: string, main_stat: string?, keep_old: boolean): boo
 		console.Log("Kept the old", new.Type)
 	end
 
+	--the server forgets the question, the copy of the game on this side does not
+	for key, amulet in data.IncomingAmulets do
+		if amulet == new then
+			data.IncomingAmulets[key] = nil
+		end
+	end
+
 	const popup = Player.PlayerGui:FindFirstChild("RewardsPopUp", true)
 	if popup and popup:IsA("GuiObject") then
 		popup.Visible = false
