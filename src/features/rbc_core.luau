@@ -75,7 +75,8 @@ const UPGRADES: { [string]: number? } = {
 	["Client-Side"] = A,
 	["SSD: Red"] = B,
 	["Overfit: White"] = B,
-	["Overfit: Red"] = B,
+	--four of them were bought in one run and a blue hive gained nothing
+	["Overfit: Red"] = C,
 	Codec = B,
 	Overclock = B,
 	Network = B,

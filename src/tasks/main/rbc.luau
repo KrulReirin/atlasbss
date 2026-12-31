@@ -12,12 +12,14 @@ const WaitWhile = Services.WaitWhile
 const Remotes = require("@s/remotes")
 const Field = require("@s/movement/field")
 const Reach = require("@s/features/reach")
+const Materials = require("@s/features/materials").Run
 const Dialog = require("@s/features/dialog")
 const Rbc = require("@s/features/rbc")
 const Core = require("@s/features/rbc_core")
 const Robots = require("@s/features/rbc_robots")
 
 const RETRY_SECONDS = 300
+const FIGHT_RANGE = 50
 local blocked_until = 0
 
 const function closest_field(spot: Vector3): string?
@@ -50,6 +52,16 @@ const function robot_field(monster: string?): string?
 		end
 	end
 	return Core.KillField(spots, tasks, done, Field.FieldColors)
+end
+
+const function robot_near(monster: string?): boolean
+	const pos = State.Root.Position
+	for _, model in Robots(monster) do
+		if (model:GetPivot().Position - pos).Magnitude < FIGHT_RANGE then
+			return true
+		end
+	end
+	return false
 end
 
 const function convert(context): boolean | string
@@ -113,6 +125,9 @@ const function play(context): boolean | string
 	local field = target.Field
 	if target.Kind == "Kill" then
 		field = robot_field(target.Monster) or field or "Pine Tree Forest"
+	end
+	if target.Kind == "Kill" and StateConfig.rbc_stingers and robot_near(target.Monster) then
+		Materials(context, { Skip = true, Stingers = true })
 	end
 	if field and field ~= State.FieldName then
 		Field.Set(field, true, true)
