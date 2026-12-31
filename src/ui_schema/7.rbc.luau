@@ -3,7 +3,13 @@ const Field = require("@s/movement/field")
 
 return UI.Tab("RBC", "rbxassetid://113324128574355", {
 	UI.Folder("Robo Bear Challenge", {
-		UI.Switch("Auto RBC", "rbc_enabled", false),
+		UI.Switch("Auto RBC", "rbc_enabled", false, {
+			Tooltip = "Spends a Robo Pass and plays the rounds. Honey made during a round is not kept.",
+		}),
+		UI.Switch("One Run Only", "rbc_one_run", true, { Tooltip = "Switches Auto RBC off after a run" }),
+		UI.Dropdown("Goal", "rbc_goal", { "Rounds", "Capacity" }, "Rounds", {
+			Tooltip = "Capacity prefers upgrades for a bigger bag, for a high Balloon Blessing after the run",
+		}),
 		UI.Dropdown("Preset", "rbc_preset", {
 			"Blue",
 			"Red",

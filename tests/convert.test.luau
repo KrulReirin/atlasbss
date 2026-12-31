@@ -61,6 +61,7 @@ local function run(boosted: boolean, task_name: string?): (number, number, numbe
 			BagWatch = function() return function() return true end end,
 			DelayConvert = function() return boosted end,
 		},
+		["@s/features/rbc"] = { InRound = function() return false end, Done = function() return false end },
 		["@s/features/instant_convert"] = {
 			GetBagPercentage = function() return pollen.Value / services.LocalPlayer.CoreStats.Capacity.Value * 100 end,
 		},

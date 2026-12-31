@@ -8,6 +8,7 @@ const Cache = Remotes.Cache
 const Shops = require("@s/movement/shops")
 const FindField = require("@s/movement/field").Find
 const Boosts = require("@s/features/boosts")
+const Rbc = require("@s/features/rbc")
 const Move = require("@s/movement").Move
 
 const InstantConvert = require("@s/features/instant_convert")
@@ -235,7 +236,8 @@ const function should_convert(
 		return nil
 	end
 
-	const balloon = if StateConfig.convert_balloon then Cache().HiveBalloon else nil
+	--a round lasts 5 minutes, too short for the balloon
+	const balloon = if StateConfig.convert_balloon and not Rbc.InRound() then Cache().HiveBalloon else nil
 
 	if converting and balloon and should_convert_balloon_with_bag() then
 		return "balloon"
@@ -322,6 +324,9 @@ Manager.Add("convert", function(context, rbc: boolean?)
 	console.Status(true, "Converting", if rbc then "honey for rbc" else item)
 
 	while should_convert(nil, true) and RunService.Heartbeat:Wait() do
+		if rbc and Rbc.Done() then
+			break
+		end
 		if not Move(Player.SpawnPos.Value.Position, "Hive") then
 			return false
 		end
@@ -367,7 +372,7 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		end, 1)
 	end
 
-	if not Boosts.DelayConvert() then
+	if not Boosts.DelayConvert() and not Rbc.InRound() then
 		WaitWhile(function()
 			return not Context.Cancelled
 		end, 5)

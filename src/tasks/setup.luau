@@ -10,10 +10,10 @@ require("@s/startup/10.config")
 -- main
 require("@s/tasks/main/graph_status")
 require("@s/tasks/main/menus")
+require("@s/tasks/main/rbc")
 require("@s/tasks/main/boostfirst")
 require("@s/tasks/main/claim")
 require("@s/tasks/main/feedquest")
-require("@s/tasks/main/rbc")
 require("@s/tasks/main/hive")
 require("@s/tasks/main/amulet")
 require("@s/tasks/main/crab")
@@ -101,10 +101,10 @@ require("@s/tasks/apply_priorities")
 export type TaskName =
 	"graph_status"
 	| "menus"
+	| "rbc"
 	| "boostfirst"
 	| "claim"
 	| "feedquest"
-	| "rbc"
 	| "hive"
 	| "amulet"
 	| "crab"

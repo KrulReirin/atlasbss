@@ -2,10 +2,10 @@ return {
 	main = {
 		"graph_status",
 		"menus",
+		"rbc",
 		"boostfirst",
 		"claim",
 		"feedquest",
-		"rbc",
 		"hive",
 		"amulet",
 		"crab",
