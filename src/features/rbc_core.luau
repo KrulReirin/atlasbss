@@ -238,14 +238,19 @@ const function PickBee(types: { string }, active: { [string]: number? }, round: 
 	return best
 end
 
+--- Needs a trip to the hive.
+const function AtHive(task: Task): boolean
+	return task.Type == "Convert Pollen" or task.Type == "Make Honey"
+end
+
 const function difficulty(task: Task, round: number, goo: boolean): number
 	if task.Type == "Collect Goo" then
 		if not goo then
 			return 9
 		end
 		return (if task.Color == "Red" then 4 else 1) + (if task.Zone then (FIELD_DIFFICULTY[task.Zone] or 5) / 4 else 0)
-	elseif task.Type == "Convert Pollen" then
-		return if not task.AtHive then 2 elseif round < 11 then 2.5 elseif round < 16 then 4 else 7
+	elseif AtHive(task) then
+		return if task.Type == "Convert Pollen" and not task.AtHive then 2 elseif round < 11 then 2.5 elseif round < 16 then 4 else 7
 	elseif task.Type == "Collect Pollen" then
 		if task.Zone then
 			return (FIELD_DIFFICULTY[task.Zone] or 6) + (if task.Color == "Red" then 2 else 0)
@@ -315,7 +320,7 @@ const function Plan(
 		if done[index] then
 			continue
 		end
-		if entry.Type == "Convert Pollen" then
+		if AtHive(entry) then
 			convert = index
 		elseif entry.Type == "Defeat Monsters" then
 			kill = index
@@ -424,6 +429,7 @@ const function RerollCost(rerolls: number, round: number): number
 end
 
 return {
+	AtHive = AtHive,
 	BagShare = BagShare,
 	UpgradeValue = UpgradeValue,
 	PickUpgrade = PickUpgrade,

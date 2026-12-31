@@ -84,6 +84,12 @@ test("a convert quest needs its own amount in the bag, not a full bag", function
 	assert(Core.BagShare(1e6, 2e6, nil) == 0.5)
 end)
 
+test("honey for a quest is made at the hive", function()
+	local ask = { { Type = "Make Honey", Amount = 6e6, Farmed = true } }
+	assert(Core.Plan(ask, { false }, 7, {}, COLORS, 1, nil).Kind == "Convert")
+	assert(Core.Plan(ask, { false }, 7, {}, COLORS, 0.2, nil).Kind == "Farm")
+end)
+
 test("the upgrade screen always ends, and never spends more than there is", function()
 	local names = {}
 	for name in Core.UPGRADES do table.insert(names, name) end

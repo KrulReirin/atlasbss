@@ -92,7 +92,7 @@ const function Target(pollen: number, capacity: number): Core.Target?
 	const progress: any = (Remotes :: any).QuestProgress(active.ActiveQuest.Tasks, Remotes.Cache(), nil, nil)
 	local missing: number?
 	for index, entry in tasks do
-		if entry.Type == "Convert Pollen" and not done[index] then
+		if Core.AtHive(entry) and not done[index] then
 			const part = if progress[index] then progress[index][1] else 0
 			missing = (tonumber(entry.Amount) or capacity) * (1 - part)
 		end
