@@ -37,6 +37,11 @@ const function gear(category: string, slot: string, name: string, shop: string):
 	return { Category = category, Type = name, Shop = shop, Slot = slot }
 end
 
+--- A reusable planter. It is an item, and one account can only buy it once.
+const function planter(name: string, shop: string): Step
+	return { Category = "Eggs", Type = name, Shop = shop, Slot = name }
+end
+
 const function eggs(count: number): Step
 	return { Category = "Eggs", Type = "Basic", Shop = "BasicEggShop", Bees = count }
 end
@@ -82,6 +87,8 @@ const Blue: { Step } = {
 	cells(35), eggs(35),
 	gear("Accessory", "Bag", "Porcelain Port-O-Hive", "Mountaintop"),
 	gear("Sprinkler", "Sprinkler", "Golden Gushers", "BadgeBearersGuild"),
+	planter("TackyPlanter", "DapperPlanterShop"),
+	planter("Blue ClayPlanter", "BlueHQ"),
 	cells(40), eggs(40),
 	gear("Accessory", "Right Shoulder", "Cobalt Guard", "MasterRoomShop"),
 	gear("Accessory", "Left Shoulder", "Crimson Guard", "MasterRoomShop"),
@@ -108,6 +115,11 @@ const function done(route: { Step }, index: number, view: View): boolean
 		return view.Cells >= math.min(step.Cells, view.MaxCells or math.huge)
 	elseif step.Bees then
 		return view.Bees >= step.Bees or view.Bees >= view.Cells
+	end
+
+	--a planted planter leaves a count of 0, one that was never bought has no entry
+	if step.Category == "Eggs" then
+		return view.Items[step.Type] ~= nil
 	end
 
 	for i = index, #route do

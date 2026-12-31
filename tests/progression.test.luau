@@ -43,6 +43,15 @@ local function chance(p: number): boolean
 	return seed / 2147483648 < p
 end
 
+local function own(view, step)
+	if step.Category == "Eggs" then
+		assert(view.Items[step.Type] == nil, `{step.Type} bought twice`)
+		view.Items[step.Type] = 0 --bought and planted
+	else
+		view.Owned[step.Type] = true
+	end
+end
+
 for run = 1, 300 do
 	local view = {
 		Owned = {}, Bees = 1 + run % 40, Cells = 25, Honey = 1e9,
@@ -54,7 +63,7 @@ for run = 1, 300 do
 	view.MaxCells = if run % 4 == 0 then 25 + run % 26 else nil
 	local most = math.max(view.Cells, view.MaxCells or 50)
 	for _, step in Core.Blue do
-		if step.Slot and chance(0.2) then view.Owned[step.Type] = true end
+		if step.Slot and chance(0.2) then own(view, step) end
 	end
 	local before = table.clone(view.Items)
 
@@ -79,7 +88,7 @@ for run = 1, 300 do
 					end
 				end
 			end
-			view.Owned[step.Type] = true
+			own(view, step)
 			for _, entry in cost(step) do
 				if entry.Type then view.Items[entry.Type] -= entry.Amount end
 			end
@@ -95,6 +104,22 @@ for run = 1, 300 do
 end
 
 -- too little honey: wait for the next step instead of buying something else
+-- A planter that stands in a field has a count of 0. It is owned, so it must not be bought again.
+do
+	local function next_with(items)
+		local owned = {}
+		for _, step in Core.Blue do
+			if step.Category ~= "Eggs" then owned[step.Type] = true end
+		end
+		return Core.Next(Core.Blue, { Owned = owned, Bees = 50, Cells = 50, Honey = 1e9, Items = items, Allowed = {}, Cost = cost }).Step
+	end
+	local first = next_with({})
+	assert(first and first.Type == "TackyPlanter" and not first.Bees, "a missing planter is bought")
+	local second = next_with({ TackyPlanter = 0 })
+	assert(second and second.Type == "Blue ClayPlanter", "a planted planter is not bought again")
+	assert(next_with({ TackyPlanter = 0, ["Blue ClayPlanter"] = 1 }) == nil, "both owned")
+end
+
 local poor = Core.Next(Core.Blue, { Owned = {}, Bees = 1, Cells = 25, Honey = 99, Items = {}, Allowed = {}, Cost = cost })
 assert(poor.Step.Type == "Vacuum" and not poor.Ready)
 

@@ -305,6 +305,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Progression", "prog", false),
 			UI.Dropdown("Allowed Materials", "prog_materials", {
 				"Blueberry",
+				"MagicBean",
 				"SunflowerSeed",
 				"Pineapple",
 				"MoonCharm",
