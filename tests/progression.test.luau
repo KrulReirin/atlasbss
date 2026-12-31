@@ -96,5 +96,12 @@ end
 local poor = Core.Next(Core.Blue, { Owned = {}, Bees = 1, Cells = 25, Honey = 99, Items = {}, Allowed = {}, Cost = cost })
 assert(poor.Step.Type == "Vacuum" and not poor.Ready)
 
+-- goals: only gear that is missing, better than owned gear, and paid with allowed materials
+local goals = Core.Goals(Core.Blue, {
+	Owned = { ["Diamond Mask"] = true }, Bees = 1, Cells = 25, Honey = 0, Items = {},
+	Allowed = { Blueberry = true, RoyalJelly = true, Glitter = true, Pineapple = true }, Cost = cost,
+})
+assert(#goals == 1 and goals[1].Gear == "Blue Guard" and goals[1].Parts.Blueberry == 5 and goals[1].Parts.RoyalJelly == 5)
+
 print("progression: ok")
 process.exit(0)

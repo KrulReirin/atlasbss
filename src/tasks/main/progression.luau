@@ -12,83 +12,25 @@ const Remotes = require("@s/remotes")
 const Shops = require("@s/movement/shops")
 const Reach = require("@s/features/reach")
 const Core = require("@s/features/progression_core")
+const Progression = require("@s/features/progression")
 
 const CHECK_SECONDS = 30
 const RETRY_SECONDS = 600
 const HATCH_TRIES = 4
 
-const ItemPackages: any = require(ReplicatedStorage:WaitForChild("ItemPackages") :: ModuleScript)
 const Event: any = Remotes.Event
 
 const failed_until: { [string]: number? } = {}
 local next_check = 0
 
---one map of everything worn or held; names are unique across gear types
-const function owned_gear(data: any): { [string]: boolean? }
-	const owned = {}
-	for _, list in { data.Accessories, data.Collectors, data.Sprinklers, data.Backpacks } do
-		for _, name in list do
-			owned[name] = true
-		end
-	end
-	return owned
-end
-
---- Bee count and the first unlocked cell without a bee
-const function read_hive(data: any): (number, number?, number?)
-	local bees = 0
-	local empty_x, empty_y
-	const unlocked = data.UnlockedCells
-
-	--cells unlock row by row from the bottom, five to a row
-	for index = 0, unlocked - 1 do
-		const x, y = index % 5 + 1, index // 5 + 1
-		const column = data.Honeycomb[`x{x}`]
-		const cell = if column then column[`y{y}`] else nil
-
-		if type(cell) == "table" and cell.Type then
-			bees += 1
-		elseif not empty_x then
-			empty_x, empty_y = x, y
-		end
-	end
-	return bees, empty_x, empty_y
-end
-
-const function package(step: Core.Step): { [string]: any }
-	return { Category = step.Category, Type = step.Type, Amount = 1 }
-end
-
 const function get_plan(data: any): Core.Plan
 	const now = os.clock()
-	const bees = read_hive(data)
-
-	return Core.Next(Core.Blue, {
-		Owned = owned_gear(data),
-		Bees = bees,
-		Cells = data.UnlockedCells,
-		Honey = data.Honey,
-		Items = data.Eggs,
-		Allowed = StateConfig.prog_materials :: any,
-		Cost = function(step)
-			if (failed_until[step.Type] or 0) > now then
-				return nil
-			end
-
-			const item = package(step)
-			const ok, can = pcall(Remotes.SecureCall, ItemPackages.CanPurchase, ReplicatedStorage.ItemPackages, item, data)
-			if not ok or can == false then
-				return nil
-			end
-
-			const ok2, cost = pcall(Remotes.SecureCall, ItemPackages.GetCost, ReplicatedStorage.ItemPackages, item, data)
-			if not ok2 or type(cost) ~= "table" then
-				return nil
-			end
-			--a single cost comes as one table, several as a list
-			return if cost.Category then { cost } else cost
-		end,
-	})
+	const view = Progression.GetView(data)
+	const cost = view.Cost
+	view.Cost = function(step)
+		return if (failed_until[step.Type] or 0) > now then nil else cost(step)
+	end
+	return Core.Next(Core.Blue, view)
 end
 
 const function show(plan: Core.Plan)
@@ -111,7 +53,7 @@ const function hatch(context: Types.Context, egg: string): boolean
 
 	for attempt = 1, HATCH_TRIES do
 		const data: any = Remotes.Cache()
-		const _, x, y = read_hive(data)
+		const _, x, y = Progression.ReadHive(data)
 		if context.Cancelled or not x or not y or (data.Eggs[egg] or 0) < 1 then
 			return false
 		end
@@ -150,7 +92,7 @@ Manager.Add("progression", function(context)
 
 	if not plan.Hatch then
 		console.Status(nil, "Buying", name)
-		ok = Reach(Shops[step.Shop], name) and Event.ItemPackageEvent("Purchase", package(step)) == true
+		ok = Reach(Shops[step.Shop], name) and Event.ItemPackageEvent("Purchase", Progression.Package(step)) == true
 		if ok then
 			console.Log("Bought", name, "for", plan.Honey, "honey")
 			task.wait(1)

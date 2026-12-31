@@ -189,6 +189,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Blender", "blender", false, {
 				Tooltip = "Takes finished items and starts the next order. Never uses Tickets.",
 			}),
+			UI.Switch("Make Gear Materials First", "blender_prog", false, {
+				Tooltip = "Makes what the next gear of Auto Progression is missing, only from its Allowed Materials.",
+			}),
 			UI.Dropdown("Items", "blender_items", {
 				"RedExtract",
 				"BlueExtract",
@@ -315,6 +318,18 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				"Enzymes",
 				"Glue",
 				"Glitter",
+				"StarJelly",
+				"TropicalDrink",
+				"PurplePotion",
+				"SuperSmoothie",
+				"HardWax",
+				"SwirledWax",
+				"Coconut",
+				"SpiritPetal",
+				"Diamond",
+				"Turpentine",
+				"ComfortingVial",
+				"RefreshingVial",
 			}, nil, { Multiple = true }),
 			UI.TextBox("Import Route", "prog_import", nil, { Clear = true, Width = 200 }),
 			UI.Button("Export Route", "prog_export"),

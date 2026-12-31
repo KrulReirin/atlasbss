@@ -2,7 +2,10 @@
 -- Blender choices with no Roblox access, so tests/blender.test.luau can run it offline.
 
 export type Recipe = { Time: number, Ingredients: { { Type: string, Amount: number, Category: string? } } }
+export type Goal = { Gear: string, Parts: { [string]: number } }
 export type Order = { Recipe: string, StartTime: number, Count: number }
+
+const MAX_DEPTH = 6
 
 --- Most that the ingredients allow when `reserve` of each has to stay.
 const function MaxCount(recipe: Recipe, held: { [string]: number? }, reserve: number): number
@@ -44,24 +47,104 @@ const function Pick(
 	return best, best_count
 end
 
---- Royal Jelly that is missing for the next order when more could be made with it, 0 when jelly is not the limit.
-const function JellyNeed(
-	wanted: { [string]: boolean? },
+--- What has to be made for one gear, ingredients before the items made of them.
+--- The second value is false when something is missing that the Blender cannot make.
+const function Chain(
+	parts: { [string]: number },
 	recipes: { [string]: Recipe? },
 	held: { [string]: number? },
-	goal: number,
-	batch: number,
+	allowed: { [string]: boolean? },
 	reserve: number
-): number
-	const plenty = table.clone(held)
-	plenty.RoyalJelly = math.huge
-	const name, count = Pick(wanted, recipes, plenty, goal, batch, reserve)
-	const recipe = if name then recipes[name] else nil
-	if not recipe then
-		return 0
+): ({ { Name: string, Count: number } }, boolean)
+	const pool = table.clone(held)
+	const steps: { { Name: string, Count: number } } = {}
+	const by_name: { [string]: { Name: string, Count: number } } = {}
+	local complete = true
+
+	--what the gear itself costs is set aside first, so that no ingredient is taken out of it
+	const missing: { [string]: number } = {}
+	for name, amount in parts do
+		const have = pool[name] or 0
+		pool[name] = math.max(0, have - amount)
+		if have < amount then
+			missing[name] = amount - have
+		end
 	end
 
-	for _, part in recipe.Ingredients do
+	const function make(name: string, count: number, depth: number)
+		const recipe = recipes[name]
+		if not recipe or not allowed[name] or depth > MAX_DEPTH then
+			complete = false
+			return
+		end
+
+		for _, part in recipe.Ingredients do
+			const need = part.Amount * count
+			--below the reserve this is negative, and the reserve is made as well
+			const used = math.min((pool[part.Type] or 0) - reserve, need)
+			pool[part.Type] = (pool[part.Type] or 0) - used
+			if used < need then
+				make(part.Type, need - used, depth + 1)
+			end
+		end
+
+		const step = by_name[name]
+		if step then
+			step.Count += count
+		else
+			const new = { Name = name, Count = count }
+			by_name[name] = new
+			table.insert(steps, new)
+		end
+	end
+
+	const names = {}
+	for name in missing do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	for _, name in names do
+		make(name, missing[name], 1)
+	end
+	return steps, complete
+end
+
+--- The next order for the gear in `goals`, which are in the order of the route.
+--- Gear that can be finished comes first; for the rest the Blender makes what it can.
+const function PickForGear(
+	goals: { Goal },
+	recipes: { [string]: Recipe? },
+	held: { [string]: number? },
+	allowed: { [string]: boolean? },
+	batch: number,
+	reserve: number
+): (string?, number, string?)
+	for _, only_complete in { true, false } do
+		for _, goal in goals do
+			const steps, complete = Chain(goal.Parts, recipes, held, allowed, reserve)
+			if complete ~= only_complete then
+				continue
+			end
+
+			const spare = table.clone(held)
+			for name, amount in goal.Parts do
+				spare[name] = (spare[name] or 0) - amount
+			end
+			for _, step in steps do
+				const recipe = recipes[step.Name]
+				const count = if recipe then math.min(step.Count, batch, MaxCount(recipe, spare, reserve)) else 0
+				if count >= 1 then
+					return step.Name, count, goal.Gear
+				end
+			end
+		end
+	end
+	return nil, 0, nil
+end
+
+--- Royal Jelly that is missing for `count` of a recipe.
+const function JellyFor(recipe: Recipe?, count: number, held: { [string]: number? }, reserve: number): number
+	for _, part in if recipe then recipe.Ingredients else {} do
 		if part.Type == "RoyalJelly" then
 			return math.max(0, count * part.Amount + reserve - (held.RoyalJelly or 0))
 		end
@@ -77,6 +160,8 @@ end
 return {
 	MaxCount = MaxCount,
 	Pick = Pick,
-	JellyNeed = JellyNeed,
+	Chain = Chain,
+	PickForGear = PickForGear,
+	JellyFor = JellyFor,
 	TimeLeft = TimeLeft,
 }

@@ -10,6 +10,8 @@ const Remotes = require("@s/remotes")
 const Reach = require("@s/features/reach")
 const Core = require("@s/features/blender_core")
 const JellyShop = require("@s/features/jelly_shop")
+const Progression = require("@s/features/progression")
+const Route = require("@s/features/progression_core")
 
 const Event: any = Remotes.Event
 const Recipes = require(ReplicatedStorage.BlenderRecipes) :: any
@@ -34,15 +36,17 @@ const function playtime(data: any): number?
 	return data.PlaytimeAtLoad + (data.OfflineProgressTime or 0) + workspace:GetServerTimeNow() - data.LoadTime
 end
 
-const function pick(data: any): (string?, number)
-	return Core.Pick(
-		StateConfig.blender_items :: any,
-		by_name,
-		data.Eggs,
-		StateConfig.blender_goal,
-		StateConfig.blender_batch,
-		StateConfig.blender_reserve
-	)
+--- The next order with `held` in the bag, and the gear it is for.
+const function pick(data: any, held: { [string]: number? }): (string?, number, string?)
+	const batch, reserve = StateConfig.blender_batch, StateConfig.blender_reserve
+	if StateConfig.blender_prog then
+		const goals = Route.Goals(Route.Blue, Progression.GetView(data))
+		const name, count, gear = Core.PickForGear(goals, by_name, held, StateConfig.prog_materials :: any, batch, reserve)
+		if name then
+			return name, count, gear
+		end
+	end
+	return Core.Pick(StateConfig.blender_items :: any, by_name, held, StateConfig.blender_goal, batch, reserve)
 end
 
 --- The Royal Jelly package that the next order is missing, nil when there is no need or too little honey.
@@ -50,14 +54,11 @@ const function jelly_to_buy(data: any): number?
 	if not StateConfig.blender_rj_buy then
 		return nil
 	end
-	const need = Core.JellyNeed(
-		StateConfig.blender_items :: any,
-		by_name,
-		data.Eggs,
-		StateConfig.blender_goal,
-		StateConfig.blender_batch,
-		StateConfig.blender_reserve
-	)
+	--the order that would be next if jelly was no limit
+	const plenty = table.clone(data.Eggs)
+	plenty.RoyalJelly = math.huge
+	const name, count = pick(data, plenty)
+	const need = Core.JellyFor(if name then by_name[name] else nil, count, data.Eggs, StateConfig.blender_reserve)
 	--packages are 10, 100 and 1,000: rounded up, so that one walk is enough
 	const most = if need > 100 then math.max(need, 1000) elseif need > 0 then 100 else 0
 	return if most > 0 then JellyShop.Package(most, StateConfig.blender_rj_keep * 1e9) else nil
@@ -87,7 +88,7 @@ Manager.Add("blender", function()
 	const toy = workspace.Toys:FindFirstChild("Blender")
 	const platform = if toy then toy:FindFirstChild("Platform") else nil
 	const buy = if running then nil else jelly_to_buy(data)
-	if running or running == nil and not pick(data) and not buy or not platform or not platform:IsA("BasePart") then
+	if running or running == nil and not pick(data, data.Eggs) and not buy or not platform or not platform:IsA("BasePart") then
 		return true
 	end
 
@@ -112,12 +113,12 @@ Manager.Add("blender", function()
 		data = Remotes.Cache()
 	end
 
-	const name, count = pick(data)
+	const name, count, gear = pick(data, data.Eggs)
 	if name then
 		const order = Event.BlenderCommand("PlaceOrder", { Recipe = name, Count = count })
 		if order then
 			stat_cache():Set("BlenderState", order)
-			console.Log("Making", count, name, "in the Blender")
+			console.Log("Making", count, name, if gear then `in the Blender for {gear}` else "in the Blender")
 		else
 			console.Warn("The Blender refused", count, name, "- trying again in 10 minutes")
 			next_check = os.clock() + RETRY_SECONDS
@@ -134,5 +135,6 @@ end
 refresh()
 Config.OnChange("blender", refresh)
 Config.OnChange("blender_items", refresh)
+Config.OnChange("blender_prog", refresh)
 
 return nil

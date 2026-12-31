@@ -21,6 +21,9 @@ export type View = {
 	Cost: (step: Step) -> { Cost }?,
 }
 
+--- Gear that is not owned yet, and what it costs besides honey
+export type Goal = { Gear: string, Parts: { [string]: number } }
+
 export type Plan = {
 	Step: Step?,
 	Honey: number, --price in honey, 0 when an owned egg is used
@@ -154,7 +157,38 @@ const function Next(route: { Step }, view: View): Plan
 	return { Honey = 0, Ready = false, Skipped = skipped }
 end
 
+--- The materials of every missing gear in route order. Gear that needs a material the user does not allow is left out.
+const function Goals(route: { Step }, view: View): { Goal }
+	const goals = {}
+
+	for index, step in route do
+		if step.Cells or step.Bees or done(route, index, view) then
+			continue
+		end
+
+		const parts: { [string]: number } = {}
+		local allowed = true
+		for _, cost in view.Cost(step) or {} do
+			if cost.Category == "Honey" then
+				continue
+			end
+			if not cost.Type or not view.Allowed[cost.Type] then
+				allowed = false
+				break
+			end
+			parts[cost.Type] = (parts[cost.Type] or 0) + cost.Amount
+		end
+
+		if allowed and next(parts) then
+			table.insert(goals, { Gear = step.Type, Parts = parts })
+		end
+	end
+
+	return goals
+end
+
 return {
 	Blue = Blue,
 	Next = Next,
+	Goals = Goals,
 }
