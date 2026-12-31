@@ -409,12 +409,22 @@ const function Plan(
 	return { Kind = "Farm", Field = best, Goo = goo, Task = first }
 end
 
+--on the way to the hive bees and tokens convert a part of the bag, which does not count
+const SPARE = 1.5
+
+--- How full the bag is for a quest that still needs `missing` pollen converted: 1 is enough to go.
+const function BagShare(pollen: number, capacity: number, missing: number?): number
+	const wanted = if missing then math.min(capacity, missing * SPARE) else capacity
+	return pollen / math.max(1, wanted)
+end
+
 const function RerollCost(rerolls: number, round: number): number
 	const base = 4 + 8 * (round - 1) / 24
 	return math.floor(base + base * 0.5 * rerolls + 0.5)
 end
 
 return {
+	BagShare = BagShare,
 	UpgradeValue = UpgradeValue,
 	PickUpgrade = PickUpgrade,
 	PickBee = PickBee,

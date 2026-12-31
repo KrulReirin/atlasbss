@@ -75,6 +75,15 @@ test("a full bag is converted only when the quest asks for it", function()
 	assert(Core.Plan({ ask[2] }, { false }, 3, {}, COLORS, 0.95, nil).Kind == "Farm")
 end)
 
+test("a convert quest needs its own amount in the bag, not a full bag", function()
+	--round 6 of the first live run: 640K asked, capacity 803M, 1.67M in the bag
+	assert(Core.BagShare(1.67e6, 803e6, 640e3) >= 0.9)
+	assert(Core.BagShare(0.3e6, 803e6, 640e3) < 0.9)
+	--more asked than the bag holds: a full bag has to do
+	assert(Core.BagShare(1e6, 1e6, 5e6) >= 0.9)
+	assert(Core.BagShare(1e6, 2e6, nil) == 0.5)
+end)
+
 test("the upgrade screen always ends, and never spends more than there is", function()
 	local names = {}
 	for name in Core.UPGRADES do table.insert(names, name) end

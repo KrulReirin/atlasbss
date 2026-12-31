@@ -83,12 +83,21 @@ const function has_goo(): boolean
 end
 
 --- What to do in this round.
-const function Target(bag: number): Core.Target?
+const function Target(pollen: number, capacity: number): Core.Target?
 	const active = challenge()
 	if not active then
 		return nil
 	end
 	const tasks, done = Progress()
+	const progress: any = (Remotes :: any).QuestProgress(active.ActiveQuest.Tasks, Remotes.Cache(), nil, nil)
+	local missing: number?
+	for index, entry in tasks do
+		if entry.Type == "Convert Pollen" and not done[index] then
+			const part = if progress[index] then progress[index][1] else 0
+			missing = (tonumber(entry.Amount) or capacity) * (1 - part)
+		end
+	end
+	const bag = Core.BagShare(pollen, capacity, missing)
 	const colors: { [string]: string? } = {}
 	for name in FieldNames do
 		colors[name] = FieldColors[name] or "Mixed"

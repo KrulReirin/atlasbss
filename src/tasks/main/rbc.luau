@@ -116,7 +116,7 @@ const function play(context): boolean | string
 	end
 
 	const stats = Player.CoreStats
-	const target = Rbc.Target(stats.Pollen.Value / math.max(1, stats.Capacity.Value))
+	const target = Rbc.Target(stats.Pollen.Value, stats.Capacity.Value)
 	if not target then
 		return "farm"
 	end
