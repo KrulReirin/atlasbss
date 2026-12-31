@@ -51,6 +51,8 @@ for run = 1, 300 do
 		Cost = cost,
 	}
 	view.Cells = math.max(25, view.Bees)
+	view.MaxCells = if run % 4 == 0 then 25 + run % 26 else nil
+	local most = math.max(view.Cells, view.MaxCells or 50)
 	for _, step in Core.Blue do
 		if step.Slot and chance(0.2) then view.Owned[step.Type] = true end
 	end
@@ -84,7 +86,7 @@ for run = 1, 300 do
 		end
 	end
 	assert(finished, "the route never ends")
-	assert(view.Bees == 50 and view.Cells == 50, "the hive is not full")
+	assert(view.Bees == most and view.Cells == most, `the hive has {view.Cells} slots, not {most}`)
 	for name, amount in before do
 		if name ~= "Basic" and not view.Allowed[name] then
 			assert(view.Items[name] == amount, `spent {name} without permission`)

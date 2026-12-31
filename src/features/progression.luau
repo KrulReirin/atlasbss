@@ -50,6 +50,7 @@ const function GetView(data: any): Core.View
 		Owned = owned_gear(data),
 		Bees = bees,
 		Cells = data.UnlockedCells,
+		MaxCells = StateConfig.prog_slots,
 		Honey = data.Honey,
 		Items = data.Eggs,
 		Allowed = StateConfig.prog_materials :: any,

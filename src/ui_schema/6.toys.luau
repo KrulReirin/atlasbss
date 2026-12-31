@@ -331,6 +331,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				"ComfortingVial",
 				"RefreshingVial",
 			}, nil, { Multiple = true }),
+			UI.Slider("Most Hive Slots", "prog_slots", 25, 50, 50),
 			UI.TextBox("Import Route", "prog_import", nil, { Clear = true, Width = 200 }),
 			UI.Button("Export Route", "prog_export"),
 			UI.Button("Reset Route", "prog_reset"),

@@ -15,6 +15,7 @@ export type View = {
 	Owned: { [string]: boolean? },
 	Bees: number,
 	Cells: number,
+	MaxCells: number?, --no hive slots are bought above this
 	Honey: number,
 	Items: { [string]: number? },
 	Allowed: { [string]: boolean? }, --materials the user lets the route spend
@@ -104,7 +105,7 @@ const function done(route: { Step }, index: number, view: View): boolean
 	const step = route[index]
 
 	if step.Cells then
-		return view.Cells >= step.Cells
+		return view.Cells >= math.min(step.Cells, view.MaxCells or math.huge)
 	elseif step.Bees then
 		return view.Bees >= step.Bees or view.Bees >= view.Cells
 	end

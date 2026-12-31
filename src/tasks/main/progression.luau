@@ -127,5 +127,6 @@ end
 refresh()
 Config.OnChange("prog", refresh)
 Config.OnChange("prog_materials", refresh)
+Config.OnChange("prog_slots", refresh)
 
 return nil
