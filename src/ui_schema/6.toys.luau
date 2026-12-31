@@ -214,6 +214,8 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Slider("Make Until I Have", "blender_goal", 1, 1000, 50),
 			UI.Slider("Most Per Order", "blender_batch", 1, 500, 25),
 			UI.Slider("Ingredients To Keep", "blender_reserve", 0, 10000, 100, { Step = 10 }),
+			UI.Switch("Buy Missing Royal Jelly", "blender_rj_buy", false),
+			UI.Slider("Honey To Keep (billions)", "blender_rj_keep", 0, 1000, 10),
 		}, { Right = true, Enabled_D = true }),
 	}),
 

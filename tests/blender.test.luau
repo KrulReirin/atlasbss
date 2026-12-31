@@ -29,6 +29,13 @@ for _ = 1, 5000 do
 			assert((held[part.Type] or 0) - part.Amount * count >= reserve, "the reserve stays")
 		end
 	end
+	local need = Core.JellyNeed(wanted, recipes, held, goal, batch, reserve)
+	if need > 0 then
+		held.RoyalJelly = (held.RoyalJelly or 0) + need
+		local _, more = Core.Pick(wanted, recipes, held, goal, batch, reserve)
+		assert(more >= 1 and Core.JellyNeed(wanted, recipes, held, goal, batch, reserve) == 0, "that jelly is enough")
+		held.RoyalJelly -= need
+	end
 	for other, recipe in recipes do
 		local possible = wanted[other] and (held[other] or 0) < goal and Core.MaxCount(recipe, held, reserve) >= 1
 		if possible then

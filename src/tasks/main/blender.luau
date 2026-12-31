@@ -9,6 +9,7 @@ const ReplicatedStorage = require("@s/services").ReplicatedStorage
 const Remotes = require("@s/remotes")
 const Reach = require("@s/features/reach")
 const Core = require("@s/features/blender_core")
+const JellyShop = require("@s/features/jelly_shop")
 
 const Event: any = Remotes.Event
 const Recipes = require(ReplicatedStorage.BlenderRecipes) :: any
@@ -44,6 +45,24 @@ const function pick(data: any): (string?, number)
 	)
 end
 
+--- The Royal Jelly package that the next order is missing, nil when there is no need or too little honey.
+const function jelly_to_buy(data: any): number?
+	if not StateConfig.blender_rj_buy then
+		return nil
+	end
+	const need = Core.JellyNeed(
+		StateConfig.blender_items :: any,
+		by_name,
+		data.Eggs,
+		StateConfig.blender_goal,
+		StateConfig.blender_batch,
+		StateConfig.blender_reserve
+	)
+	--packages are 10, 100 and 1,000: rounded up, so that one walk is enough
+	const most = if need > 100 then math.max(need, 1000) elseif need > 0 then 100 else 0
+	return if most > 0 then JellyShop.Package(most, StateConfig.blender_rj_keep * 1e9) else nil
+end
+
 --- True when the last order still runs, false when its items can be taken, nil without an order.
 const function is_running(data: any): boolean?
 	const order: Core.Order? = data.BlenderState
@@ -67,11 +86,16 @@ Manager.Add("blender", function()
 	const running = is_running(data)
 	const toy = workspace.Toys:FindFirstChild("Blender")
 	const platform = if toy then toy:FindFirstChild("Platform") else nil
-	if running or running == nil and not pick(data) or not platform or not platform:IsA("BasePart") then
+	const buy = if running then nil else jelly_to_buy(data)
+	if running or running == nil and not pick(data) and not buy or not platform or not platform:IsA("BasePart") then
 		return true
 	end
 
 	const console = assert(State.Console)
+	if buy and not JellyShop.Buy(Context, buy) then
+		next_check = os.clock() + if Context.Cancelled then CHECK_SECONDS else RETRY_SECONDS
+		return false
+	end
 	console.Status(true, "Using the Blender")
 	if not Reach(platform.Position + Vector3.new(0, 3, 0), "Blender") then
 		next_check = os.clock() + if Context.Cancelled then CHECK_SECONDS else RETRY_SECONDS

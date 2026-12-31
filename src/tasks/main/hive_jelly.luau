@@ -1,23 +1,12 @@
 const StateConfig = require("@s/core/config").State
 const State = require("@s/state")
 
-const Services = require("@s/services")
-const ReplicatedStorage = Services.ReplicatedStorage
-const Remotes = require("@s/remotes")
-const Shops = require("@s/movement/shops")
-const Reach = require("@s/features/reach")
-
+const JellyShop = require("@s/features/jelly_shop")
 const Hive = require("@s/features/hive")
 const Core = require("@s/features/hive_core")
 const HiveTask = require("@s/features/hive_task")
 
-const ItemPackages: any = require(ReplicatedStorage:WaitForChild("ItemPackages") :: ModuleScript)
-const Event: any = Remotes.Event
 const JELLY = "RoyalJelly"
-
-const function package(amount: number): { [string]: any }
-	return { Category = "Eggs", Type = JELLY, Amount = amount }
-end
 
 --- Slots where these rolls brought the bee that is there now, by the bee they started with.
 const ours: { [string]: boolean? } = {}
@@ -31,12 +20,7 @@ const function to_buy(): number?
 	if not StateConfig.hive_rj_buy or Hive.Held(JELLY) > 0 then
 		return nil
 	end
-	const data: any = Remotes.Cache()
-	const ok, cost = pcall(Remotes.SecureCall, ItemPackages.GetCost, ReplicatedStorage.ItemPackages, package(1), data)
-	if not ok or type(cost) ~= "table" or cost.Category ~= "Honey" or type(cost.Amount) ~= "number" then
-		return nil
-	end
-	return Core.JellyPackage(data.Honey, StateConfig.hive_rj_keep * 1e9, cost.Amount, jelly.Limit() - jelly.Spent)
+	return JellyShop.Package(jelly.Limit() - jelly.Spent, StateConfig.hive_rj_keep * 1e9)
 end
 
 jelly = {
@@ -84,22 +68,7 @@ jelly = {
 	end,
 	Supply = function(context)
 		const amount = to_buy()
-		if not amount then
-			return nil
-		end
-
-		const console = assert(State.Console)
-		console.Status(nil, "Buying", amount, "Royal Jelly")
-		if not Reach(Shops.RoyalJellyShop, "Royal Jelly Shop") or context.Cancelled then
-			return false
-		end
-		if Event.ItemPackageEvent("Purchase", package(amount)) ~= true then
-			console.Warn("Could not buy Royal Jelly - trying again in 10 minutes")
-			return false
-		end
-		console.Log("Bought", amount, "Royal Jelly")
-		task.wait(1)
-		return true
+		return if amount then JellyShop.Buy(context, amount) else nil
 	end,
 	Begin = function()
 		old_settings = Hive.SetJelly({

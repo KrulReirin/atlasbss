@@ -44,6 +44,31 @@ const function Pick(
 	return best, best_count
 end
 
+--- Royal Jelly that is missing for the next order when more could be made with it, 0 when jelly is not the limit.
+const function JellyNeed(
+	wanted: { [string]: boolean? },
+	recipes: { [string]: Recipe? },
+	held: { [string]: number? },
+	goal: number,
+	batch: number,
+	reserve: number
+): number
+	const plenty = table.clone(held)
+	plenty.RoyalJelly = math.huge
+	const name, count = Pick(wanted, recipes, plenty, goal, batch, reserve)
+	const recipe = if name then recipes[name] else nil
+	if not recipe then
+		return 0
+	end
+
+	for _, part in recipe.Ingredients do
+		if part.Type == "RoyalJelly" then
+			return math.max(0, count * part.Amount + reserve - (held.RoyalJelly or 0))
+		end
+	end
+	return 0
+end
+
 --- Seconds until an order is finished. The blender runs on the play time of the account.
 const function TimeLeft(order: Order, recipe: Recipe, playtime: number): number
 	return math.max(0, order.StartTime + order.Count * recipe.Time - playtime)
@@ -52,5 +77,6 @@ end
 return {
 	MaxCount = MaxCount,
 	Pick = Pick,
+	JellyNeed = JellyNeed,
 	TimeLeft = TimeLeft,
 }
