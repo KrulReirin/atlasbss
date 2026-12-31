@@ -64,6 +64,7 @@ require("@s/tasks/farm/avoid/avoid_mondo")
 require("@s/tasks/farm/avoid/avoid_snail")
 require("@s/tasks/farm/avoid/avoid_vicious")
 require("@s/tasks/farm/avoid/avoid_aphid")
+require("@s/tasks/farm/avoid/avoid_robots")
 require("@s/tasks/farm/farm_graph_status")
 require("@s/tasks/farm/falling/combo")
 require("@s/tasks/farm/avoid/avoid_mobs")
@@ -153,6 +154,7 @@ export type TaskName =
 	| "avoid_snail"
 	| "avoid_vicious"
 	| "avoid_aphid"
+	| "avoid_robots"
 	| "farm_graph_status"
 	| "combo"
 	| "avoid_mobs"

@@ -14,38 +14,21 @@ const Field = require("@s/movement/field")
 const Reach = require("@s/features/reach")
 const Dialog = require("@s/features/dialog")
 const Rbc = require("@s/features/rbc")
+const Robots = require("@s/features/rbc_robots")
 
 const RETRY_SECONDS = 300
 local blocked_until = 0
 
-const MODULES: { [string]: string } = {
-	Cogmower = "LocalCogmowers",
-	["Golden Cogmower"] = "LocalCogmowers",
-	Cogturret = "LocalCogturrets",
-	Mechsquito = "LocalMechsquitos",
-	["Mega Mechsquito"] = "LocalMegaMechsquitos",
-}
-
 --where the closest of these robots is
 const function find_robot(monster: string?): Vector3?
-	const name = MODULES[monster or ""]
-	const module = if name then (Remotes.LocalAnimation :: any):FindFirstChild(name) else nil
-	if not module then
-		return nil
-	end
-
-	const list = debug.getupvalue((require(module) :: any).Init, 1)
 	const pos = State.Root.Position
 	local best: Vector3?
 	local best_distance = math.huge
-	for _, robot in (if type(list) == "table" then list else {}) :: any do
-		const model = robot.Model
-		if model and model.Parent then
-			const spot = model:GetPivot().Position
-			const distance = (spot - pos).Magnitude
-			if distance < best_distance then
-				best, best_distance = spot, distance
-			end
+	for _, model in Robots(monster) do
+		const spot = model:GetPivot().Position
+		const distance = (spot - pos).Magnitude
+		if distance < best_distance then
+			best, best_distance = spot, distance
 		end
 	end
 	return best
