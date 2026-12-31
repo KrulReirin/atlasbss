@@ -157,5 +157,10 @@ end
 
 refresh()
 Config.OnChange("rbc_enabled", refresh)
+--a question left from an earlier run
+task.spawn(Rbc.AnswerAmulet, 10)
+Config.OnChange("amulet_cog", function()
+	Rbc.AnswerAmulet(0)
+end)
 
 return nil

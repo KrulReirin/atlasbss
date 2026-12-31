@@ -5,6 +5,7 @@ const State = require("@s/state")
 
 const Remotes = require("@s/remotes")
 const Core = require("@s/features/rbc_core")
+const AnswerAmulet = require("@s/features/amulets")
 const FieldColors = require("@s/movement/field").FieldColors
 const FieldNames = require("@s/movement/field").FieldNames
 
@@ -217,6 +218,18 @@ const function claim()
 	Remotes.SecureCall(music.SetClientOverrideSong, ReplicatedStorage.Gui.RoboBearGui, nil)
 end
 
+--the question about the new amulet comes up to half a minute after the run
+const AMULET_SECONDS = 60
+const function answer_amulet(seconds: number)
+	const start = os.clock()
+	while StateConfig.amulet_cog or StateConfig.amulet_cog_old do
+		if AnswerAmulet("Cog", nil, StateConfig.amulet_cog_old) or os.clock() - start >= seconds or not State.Active then
+			return
+		end
+		task.wait(1)
+	end
+end
+
 const function on_end(result: any)
 	const info = result or {}
 	log("Run over, rounds completed:", info.RoundsCompleted, "score", info.Score, "cogs", info.ChallengeData and info.ChallengeData.TotalCogs)
@@ -225,6 +238,7 @@ const function on_end(result: any)
 		if StateConfig.rbc_one_run then
 			Config.Set("rbc_enabled", false)
 		end
+		answer_amulet(AMULET_SECONDS)
 	end)
 end
 
@@ -258,6 +272,7 @@ const function Finish(quit: boolean)
 end
 
 return {
+	AnswerAmulet = answer_amulet,
 	Challenge = challenge,
 	InRound = InRound,
 	Progress = Progress,

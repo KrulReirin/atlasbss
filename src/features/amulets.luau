@@ -17,18 +17,20 @@ const function find_incoming(data: any, group: string): Core.Amulet?
 end
 
 --- Answers the question about a new amulet, if there is one: takes it when it is better, or always keeps the old one.
-return function(group: string, main_stat: string, keep_old: boolean)
+--- False when there was no question.
+const function Answer(group: string, main_stat: string?, keep_old: boolean): boolean
 	const data: any = Remotes.Cache()
 	const new = find_incoming(data, group)
 	if not new then
-		return
+		return false
 	end
 
 	const event: any = Remotes.Event
 	const console = assert(State.Console)
 	const old = if data.Amulets then data.Amulets[group] else nil
 
-	if not keep_old and Core.Better(new, old, main_stat) then
+	const better = if main_stat then Core.Better(new, old, main_stat) else Core.BetterCog(new, old)
+	if not keep_old and better then
 		event.ClientAcceptAmulet(group, new.Type, SecureCall(Amulets.ModsDescription, ReplicatedStorage.Amulets, new))
 		console.Log("Took the new", new.Type)
 	else
@@ -40,4 +42,7 @@ return function(group: string, main_stat: string, keep_old: boolean)
 	if popup and popup:IsA("GuiObject") then
 		popup.Visible = false
 	end
+	return true
 end
+
+return Answer
