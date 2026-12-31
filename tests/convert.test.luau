@@ -10,7 +10,7 @@ source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]con
 source = source:gsub("%(root%.Position %- Shops%.MasterRoomShop%)%.Magnitude", "999")
 
 -- Seconds at the hive with a bag of 50 s and a balloon of 120 s.
-local function run(boosted: boolean, task_name: string?): (number, number, number, boolean, boolean)
+local function run(boosted: boolean, task_name: string?, round: boolean?): (number, number, number, boolean, boolean)
 	local clock, step = 0, nil
 	local pollen, balloon = { Value = 1000 }, 120
 	local phase = { Value = "Idle" }
@@ -61,7 +61,8 @@ local function run(boosted: boolean, task_name: string?): (number, number, numbe
 			BagWatch = function() return function() return true end end,
 			DelayConvert = function() return boosted end,
 		},
-		["@s/features/rbc"] = { InRound = function() return false end, Done = function() return false end },
+		-- the server confirms a conversion 4 s after the button
+		["@s/features/rbc"] = { InRound = function() return round == true end, Done = function() return clock >= 4 end },
 		["@s/features/instant_convert"] = {
 			GetBagPercentage = function() return pollen.Value / services.LocalPlayer.CoreStats.Capacity.Value * 100 end,
 		},
@@ -77,7 +78,9 @@ local function run(boosted: boolean, task_name: string?): (number, number, numbe
 			os = { clock = function() return clock end }, math = math, assert = assert, task = { wait = second },
 		},
 	})()
-	local first = step({}, nil)
+	-- a small bag shows as empty after one second
+	if round then pollen.Value = 10 end
+	local first = step({}, round)
 	local short_clock, short_balloon = clock, balloon
 	-- a second, small full bag right after the first one
 	services.LocalPlayer.CoreStats.Capacity.Value = 100
@@ -101,5 +104,8 @@ end
 -- A task that farms by itself (toys, sprouts) keeps going.
 local _, _, _, own = run(false, "toys")
 assert(own == true, "toys: the farm pass was cut off")
+-- Robo Bear: leaving before the server has confirmed cancels the conversion.
+local stayed = run(false, "rbc", true)
+assert(stayed >= 4 and stayed < 12, `round: left the hive after {stayed} s`)
 print("convert: all passed")
 process.exit(0)

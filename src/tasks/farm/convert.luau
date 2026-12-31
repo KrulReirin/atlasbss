@@ -301,6 +301,8 @@ const function errands_first(): boolean
 	return true
 end
 
+const ROUND_WAIT = 6
+
 Manager.Add("convert", function(context, rbc: boolean?)
 	if not hive then
 		hive = Player.Honeycomb.Value
@@ -323,7 +325,18 @@ Manager.Add("convert", function(context, rbc: boolean?)
 	const console = assert(State.Console)
 	console.Status(true, "Converting", if rbc then "honey for rbc" else item)
 
-	while should_convert(nil, true) and RunService.Heartbeat:Wait() do
+	--a small bag shows as empty before the server has converted it, and leaving now would stop that
+	const function round_pending(): boolean
+		if not rbc or not Rbc.InRound() then
+			return false
+		end
+		WaitWhile(function()
+			return not Context.Cancelled and not Rbc.Done() and Player.CoreStats.Pollen.Value <= 0
+		end, ROUND_WAIT)
+		return not Context.Cancelled and not Rbc.Done() and Player.CoreStats.Pollen.Value > 0
+	end
+
+	while (should_convert(nil, true) or round_pending()) and RunService.Heartbeat:Wait() do
 		if rbc and Rbc.Done() then
 			break
 		end
