@@ -14,25 +14,11 @@ const Field = require("@s/movement/field")
 const Reach = require("@s/features/reach")
 const Dialog = require("@s/features/dialog")
 const Rbc = require("@s/features/rbc")
+const Core = require("@s/features/rbc_core")
 const Robots = require("@s/features/rbc_robots")
 
 const RETRY_SECONDS = 300
 local blocked_until = 0
-
---where the closest of these robots is
-const function find_robot(monster: string?): Vector3?
-	const pos = State.Root.Position
-	local best: Vector3?
-	local best_distance = math.huge
-	for _, model in Robots(monster) do
-		const spot = model:GetPivot().Position
-		const distance = (spot - pos).Magnitude
-		if distance < best_distance then
-			best, best_distance = spot, distance
-		end
-	end
-	return best
-end
 
 const function closest_field(spot: Vector3): string?
 	const inside = Field.Find(spot)
@@ -49,6 +35,21 @@ const function closest_field(spot: Vector3): string?
 		end
 	end
 	return best
+end
+
+--field of the robot to fight next; a field that also counts for an open pollen quest is worth a longer walk
+const function robot_field(monster: string?): string?
+	const tasks, done = Rbc.Progress()
+	const spots: { { Field: string, Distance: number } } = {}
+	const pos = State.Root.Position
+	for _, model in Robots(monster) do
+		const spot = model:GetPivot().Position
+		const field = closest_field(spot)
+		if field then
+			table.insert(spots, { Field = field, Distance = (spot - pos).Magnitude })
+		end
+	end
+	return Core.KillField(spots, tasks, done, Field.FieldColors)
 end
 
 const function convert(context): boolean | string
@@ -111,8 +112,7 @@ const function play(context): boolean | string
 
 	local field = target.Field
 	if target.Kind == "Kill" then
-		const spot = find_robot(target.Monster)
-		field = if spot then closest_field(spot) else field or "Pine Tree Forest"
+		field = robot_field(target.Monster) or field or "Pine Tree Forest"
 	end
 	if field and field ~= State.FieldName then
 		Field.Set(field, true, true)

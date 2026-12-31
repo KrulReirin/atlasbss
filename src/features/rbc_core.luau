@@ -414,6 +414,30 @@ const function Plan(
 	return { Kind = "Farm", Field = best, Goo = goo, Task = first }
 end
 
+--- Field for a kill quest. `spots` are the living robots.
+const function KillField(
+	spots: { { Field: string, Distance: number } },
+	tasks: { Task },
+	done: { [number]: boolean },
+	colors: Fields
+): string?
+	local best: string?
+	local best_way = math.huge
+	for _, spot in spots do
+		local way = spot.Distance
+		for index, entry in tasks do
+			if not done[index] and entry.Type == "Collect Pollen" and advances(entry, spot.Field, colors) then
+				way *= 0.3
+				break
+			end
+		end
+		if way < best_way then
+			best, best_way = spot.Field, way
+		end
+	end
+	return best
+end
+
 --on the way to the hive bees and tokens convert a part of the bag, which does not count
 const SPARE = 1.5
 
@@ -429,6 +453,7 @@ const function RerollCost(rerolls: number, round: number): number
 end
 
 return {
+	KillField = KillField,
 	AtHive = AtHive,
 	BagShare = BagShare,
 	UpgradeValue = UpgradeValue,

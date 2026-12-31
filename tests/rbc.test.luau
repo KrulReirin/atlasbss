@@ -90,6 +90,16 @@ test("honey for a quest is made at the hive", function()
 	assert(Core.Plan(ask, { false }, 7, {}, COLORS, 0.2, nil).Kind == "Farm")
 end)
 
+test("robots are fought where the pollen quest moves too", function()
+	--round 10 of the second live run
+	local spots = { { Field = "Pumpkin Patch", Distance = 31 }, { Field = "Bamboo Field", Distance = 100 }, { Field = "Dandelion Field", Distance = 390 } }
+	local tasks = { { Type = "Collect Pollen", Color = "Blue" }, { Type = "Defeat Monsters", MonsterType = "Cogmower" } }
+	local colors = { ["Bamboo Field"] = "Blue", ["Pumpkin Patch"] = "White", ["Dandelion Field"] = "White" }
+	assert(Core.KillField(spots, tasks, { false, false }, colors) == "Bamboo Field")
+	assert(Core.KillField(spots, tasks, { true, false }, colors) == "Pumpkin Patch")
+	assert(Core.KillField({}, tasks, { false, false }, colors) == nil)
+end)
+
 test("the upgrade screen always ends, and never spends more than there is", function()
 	local names = {}
 	for name in Core.UPGRADES do table.insert(names, name) end
