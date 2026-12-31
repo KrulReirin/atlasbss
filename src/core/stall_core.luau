@@ -25,6 +25,8 @@ const SLOW_PIECES = 12
 const SHARE = 0.02
 --half of the best value is forgotten after about 25 minutes
 const FORGET = 0.986
+--longer than any cutscene
+const FROZEN_SECONDS = 60
 
 --boss fights and waiting for a sprout earn nothing for minutes
 const SLOW: { [string]: boolean? } = { mobs = true, mondo = true, sprouts = true, follow = true, runes = true, rbc = true }
@@ -33,6 +35,26 @@ const CORE: { [string]: boolean? } = { menus = true, set_field = true, passives 
 
 const function SkipSeconds(times: number): number
 	return math.min(600 * 2 ^ (times - 1), 7200)
+end
+
+--- Returns a function that is true when the player was frozen for FROZEN_SECONDS with no window open.
+--- The game freezes players for dialogs and cutscenes and can forget to let go, mostly after a slow join.
+const function NewFrozen(): (now: number, frozen: boolean, busy: boolean) -> boolean
+	local since: number?
+	return function(now, frozen, busy)
+		if not frozen or busy then
+			since = nil
+			return false
+		end
+
+		const start = since or now
+		since = start
+		if now - start < FROZEN_SECONDS then
+			return false
+		end
+		since = nil
+		return true
+	end
 end
 
 const function New()
@@ -173,4 +195,4 @@ const function New()
 	return self
 end
 
-return { New = New, SkipSeconds = SkipSeconds }
+return { New = New, NewFrozen = NewFrozen, SkipSeconds = SkipSeconds }

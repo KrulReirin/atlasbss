@@ -6,10 +6,13 @@ const Tasks = require("@s/core/tasks")
 const Player = require("@s/services").LocalPlayer
 
 const Rbc = require("@s/features/rbc")
+const CameraTools = require("@s/remotes").CameraTools
 
 const CHECK_SECONDS = 2
 
 const tracker = Core.New()
+const frozen_too_long = Core.NewFrozen()
+const ScreenGui: any = Player.PlayerGui.ScreenGui
 local stalls = 0
 
 const function cancel(name: string)
@@ -33,11 +36,31 @@ const function Info(): { [string]: any }
 	return { Tries = tracker.Level(), Stalls = stalls, Skipped = tracker.BlockedList(os.clock()) }
 end
 
+--- The farm loop waits while the player is frozen, so a freeze that never ends stops the account
+const function release()
+	const busy = ScreenGui.NPC.Visible or ScreenGui.MinigameLayer.Visible or Rbc.InRound()
+	if not frozen_too_long(os.clock(), CameraTools.PlayerFrozen == true, busy) then
+		return
+	end
+
+	--calls are counted by the game, one for every freeze
+	for _ = 1, 10 do
+		if not CameraTools.PlayerFrozen then
+			break
+		end
+		CameraTools.EnablePlayerMovement()
+	end
+	assert(State.Console).Warn("The game kept the player frozen, released")
+	tracker.Clear()
+end
+
 const function check(restart: () -> ())
 	if not StateConfig.autofarm or not StateConfig.stuck_recovery then
 		tracker.Clear()
 		return
 	end
+
+	release()
 
 	const stats = Player:FindFirstChild("CoreStats")
 	if not stats then

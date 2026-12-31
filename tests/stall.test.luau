@@ -97,5 +97,19 @@ check(#actions > 0, "walking around was taken for farming")
 local tracker = Core.New()
 for t = 0, 3600, 2 do tracker.Clear() check(tracker.Update(t, { Task = "set_field", Pollen = 0, Honey = 0 }) == nil, "paused") end
 
+-- frozen for a minute with no window open: released once a minute, and never during a cutscene or dialog
+local function released(seconds: number, step): number
+	local count, too_long = 0, Core.NewFrozen()
+	for t = 0, seconds, 2 do
+		if too_long(t, step(t)) then count += 1 end
+	end
+	return count
+end
+check(released(58, function() return true, false end) == 0, "released too early")
+check(released(62, function() return true, false end) == 1, "a freeze that never ends was kept")
+check(released(600, function(t) return t % 40 < 30, false end) == 0, "short cutscenes were cut off")
+check(released(600, function() return true, true end) == 0, "a dialog was cut off")
+check(released(600, function() return false, false end) == 0, "released while not frozen")
+
 print(if failed == 0 then "stall: ok" else `stall: {failed} wrong`)
 process.exit(if failed == 0 then 0 else 1)
