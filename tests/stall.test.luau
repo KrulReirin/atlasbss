@@ -50,6 +50,27 @@ end
 check(#run(60, fight(300)) == 0, "a five minute fight was skipped")
 check(#run(60, fight(3000)) >= 1, "an endless fight was not noticed")
 
+
+-- Robo Bear: rounds have their own clock and earn next to nothing, the walks between them earn nothing
+local function challenge(timed)
+	local pollen = 0
+	local tracker, stopped = Core.New(), 0
+	for t = 0, 3600, 2 do
+		local playing = t > 1200 and t < 3000
+		if not playing then pollen += 2e9 end
+		local in_round = playing and t % 360 < 290
+		local action = tracker.Update(t, {
+			Task = if playing then "rbc" else "set_field",
+			Pollen = pollen,
+			Honey = 0,
+			Timed = timed and in_round,
+		})
+		if action then stopped += 1 end
+	end
+	return stopped
+end
+check(challenge(true) == 0, "a Robo Bear Challenge was called stuck")
+check(challenge(false) >= 1, "a Robo Bear Challenge that hangs between rounds was not noticed")
 -- the real case: one task that never ends. Farming must continue for nearly all of the time.
 local lost = 0
 local actions = run(600, function(t, tracker)

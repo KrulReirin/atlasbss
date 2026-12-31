@@ -5,6 +5,8 @@ const StateConfig = require("@s/core/config").State
 const Tasks = require("@s/core/tasks")
 const Player = require("@s/services").LocalPlayer
 
+const Rbc = require("@s/features/rbc")
+
 const CHECK_SECONDS = 2
 
 const tracker = Core.New()
@@ -47,6 +49,7 @@ const function check(restart: () -> ())
 		Task = if current then current.Name else nil,
 		Pollen = stats.Pollen.Value,
 		Honey = stats.Honey.Value,
+		Timed = Rbc.InRound(),
 	})
 	if not action then
 		return
