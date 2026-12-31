@@ -41,6 +41,15 @@ end
 assert(Core.Jelly({ Type = "Rad", Equips = { {} } }, "Rare", "Diamond", true, true, false) == "keep")
 assert(Core.Jelly({ Type = "New" }, nil, "Diamond", true, true, true) == "keep")
 
+assert(Core.JellyPackage(17e9, 10e9, 1e6, 3000) == 1000)
+assert(Core.JellyPackage(17e9, 10e9, 1e6, 0) == nil and Core.JellyPackage(5e9, 10e9, 1e6, 3000) == nil)
+for honey = 0, 3e9, 7.7e6 do
+	for _, left in { 5, 10, 150, 5000 } do
+		local amount = Core.JellyPackage(honey, 1e9, 1e6, left)
+		assert(not amount or amount <= left and honey - amount * 1e6 >= 1e9, "the honey to keep is never spent")
+	end
+end
+
 local wanted = { ["Convert Amount x"] = true }
 assert(Core.HasMutation({ Type = "Diamond", Mutas = { ConvRateMul = 1.2 } }, wanted))
 assert(not Core.HasMutation({ Type = "Diamond", Mutas = { ConvRateAdd = 30 } }, wanted))

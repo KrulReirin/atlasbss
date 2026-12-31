@@ -22,6 +22,10 @@ export type Work = {
 	Next: () -> Core.Slot?,
 	--- One step at the hive. Returns the items used, or nil when it failed.
 	Step: (slot: Core.Slot) -> number?,
+	--- Gets more items when none are left. Returns nil when there was no need, else if it worked.
+	Supply: ((context: any) -> boolean?)?,
+	--- True when the items ran out in the middle of a visit, so that `Supply` has to run again.
+	Empty: (() -> boolean)?,
 	--- Runs when the feature is switched.
 	Reset: (() -> ())?,
 	Begin: (() -> ())?,
@@ -60,6 +64,17 @@ const function add_task(name: "hive_jelly" | "hive_mutations", work: Work)
 		end
 
 		const console = assert(State.Console)
+		if work.Spent >= work.Limit() then
+			stop(work, "Hive: limit reached, used", work.Spent)
+			return true
+		end
+
+		const supplied = if work.Supply then work.Supply(context) else nil
+		if supplied == false or context.Cancelled then
+			next_check = os.clock() + if context.Cancelled then CHECK_SECONDS else RETRY_SECONDS
+			return false
+		end
+
 		console.Status(true, "Changing the hive")
 		if not Reach(Player.SpawnPos.Value.Position, "Hive") then
 			next_check = os.clock() + if context.Cancelled then CHECK_SECONDS else RETRY_SECONDS
@@ -79,6 +94,9 @@ const function add_task(name: "hive_jelly" | "hive_mutations", work: Work)
 				end
 				if work.Spent >= work.Limit() then
 					stop(work, "Hive: limit reached, used", work.Spent)
+					break
+				elseif work.Empty and work.Empty() then
+					next_check = 0
 					break
 				end
 

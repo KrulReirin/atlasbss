@@ -11,6 +11,8 @@ export type Bee = {
 }
 
 const COLUMNS, ROWS = 5, 10
+--- The shop also sells bigger ones, but what is left after the last roll is wasted honey.
+const JELLY_PACKAGES = { 1000, 100, 10 }
 
 --- Setting text to the name the game uses in a bee's data.
 const MUTATIONS: { [string]: string } = {
@@ -71,6 +73,20 @@ const function Jelly(
 	return if IsGifted(bee) and not ours then "keep" else "roll"
 end
 
+--- Royal Jelly to buy in one go: the biggest package of the shop that fits the honey above `keep` and
+--- the jelly that may still be used. Nil when none fits.
+const function JellyPackage(honey: number, keep: number, price: number, left: number): number?
+	if price <= 0 then
+		return nil
+	end
+	for _, amount in JELLY_PACKAGES do
+		if amount <= left and amount * price <= honey - keep then
+			return amount
+		end
+	end
+	return nil
+end
+
 --- True when the bee has one of the mutations allowed by the setting.
 const function HasMutation(bee: Bee, wanted: { [string]: boolean? }): boolean
 	for name, key in MUTATIONS do
@@ -85,5 +101,6 @@ return {
 	ParseSlots = ParseSlots,
 	IsGifted = IsGifted,
 	Jelly = Jelly,
+	JellyPackage = JellyPackage,
 	HasMutation = HasMutation,
 }

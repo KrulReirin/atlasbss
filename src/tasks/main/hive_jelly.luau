@@ -1,9 +1,23 @@
 const StateConfig = require("@s/core/config").State
 const State = require("@s/state")
 
+const Services = require("@s/services")
+const ReplicatedStorage = Services.ReplicatedStorage
+const Remotes = require("@s/remotes")
+const Shops = require("@s/movement/shops")
+const Reach = require("@s/features/reach")
+
 const Hive = require("@s/features/hive")
 const Core = require("@s/features/hive_core")
 const HiveTask = require("@s/features/hive_task")
+
+const ItemPackages: any = require(ReplicatedStorage:WaitForChild("ItemPackages") :: ModuleScript)
+const Event: any = Remotes.Event
+const JELLY = "RoyalJelly"
+
+const function package(amount: number): { [string]: any }
+	return { Category = "Eggs", Type = JELLY, Amount = amount }
+end
 
 --- Slots where these rolls brought the bee that is there now, by the bee they started with.
 const ours: { [string]: boolean? } = {}
@@ -11,6 +25,20 @@ const warned: { [string]: boolean? } = {}
 local old_settings: { [string]: any } = {}
 
 local jelly: HiveTask.Work
+
+--- The Royal Jelly package to buy now, nil when there is enough jelly or too little honey.
+const function to_buy(): number?
+	if not StateConfig.hive_rj_buy or Hive.Held(JELLY) > 0 then
+		return nil
+	end
+	const data: any = Remotes.Cache()
+	const ok, cost = pcall(Remotes.SecureCall, ItemPackages.GetCost, ReplicatedStorage.ItemPackages, package(1), data)
+	if not ok or type(cost) ~= "table" or cost.Category ~= "Honey" or type(cost.Amount) ~= "number" then
+		return nil
+	end
+	return Core.JellyPackage(data.Honey, StateConfig.hive_rj_keep * 1e9, cost.Amount, jelly.Limit() - jelly.Spent)
+end
+
 jelly = {
 	Setting = "hive_rj",
 	Spent = 0,
@@ -23,7 +51,7 @@ jelly = {
 	end,
 	Next = function()
 		const want = StateConfig.hive_rj_bee
-		if not want or not Hive.Rarity(want) or Hive.Held("RoyalJelly") < 1 then
+		if not want or not Hive.Rarity(want) or (Hive.Held(JELLY) < 1 and not to_buy()) then
 			return nil
 		end
 
@@ -50,6 +78,28 @@ jelly = {
 			end
 		end
 		return nil
+	end,
+	Empty = function()
+		return Hive.Held(JELLY) < 1
+	end,
+	Supply = function(context)
+		const amount = to_buy()
+		if not amount then
+			return nil
+		end
+
+		const console = assert(State.Console)
+		console.Status(nil, "Buying", amount, "Royal Jelly")
+		if not Reach(Shops.RoyalJellyShop, "Royal Jelly Shop") or context.Cancelled then
+			return false
+		end
+		if Event.ItemPackageEvent("Purchase", package(amount)) ~= true then
+			console.Warn("Could not buy Royal Jelly - trying again in 10 minutes")
+			return false
+		end
+		console.Log("Bought", amount, "Royal Jelly")
+		task.wait(1)
+		return true
 	end,
 	Begin = function()
 		old_settings = Hive.SetJelly({

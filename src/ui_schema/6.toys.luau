@@ -264,6 +264,8 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Must Be Gifted", "hive_rj_gifted", true),
 			UI.Switch("Replace Ungifted Mythic Bees", "hive_rj_mythic", false),
 			UI.Slider("Royal Jelly Limit (thousands)", "hive_rj_limit", 1, 500, 10),
+			UI.Switch("Buy Royal Jelly With Honey", "hive_rj_buy", false),
+			UI.Slider("Honey To Keep (billions)", "hive_rj_keep", 0, 1000, 10),
 		}, { Enabled_D = true }),
 
 		UI.Folder("Mutations", {
