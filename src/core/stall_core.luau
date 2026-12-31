@@ -57,6 +57,22 @@ const function NewFrozen(): (now: number, frozen: boolean, busy: boolean) -> boo
 	end
 end
 
+--- Lets a frozen player go. The game counts freezes, so it can take one call for each of them.
+--- An error in the game's function must not end the thread that watches for stalls.
+const function Release(camera: { PlayerFrozen: boolean, EnablePlayerMovement: () -> () }): (boolean, string?)
+	local problem: string?
+	for _ = 1, 10 do
+		if not camera.PlayerFrozen then
+			break
+		end
+		const ok, message = pcall(camera.EnablePlayerMovement)
+		if not ok then
+			problem = tostring(message)
+		end
+	end
+	return not camera.PlayerFrozen, problem
+end
+
 const function New()
 	local pieces: { Piece } = {}
 	local current: Piece?
@@ -195,4 +211,4 @@ const function New()
 	return self
 end
 
-return { New = New, NewFrozen = NewFrozen, SkipSeconds = SkipSeconds }
+return { New = New, NewFrozen = NewFrozen, Release = Release, SkipSeconds = SkipSeconds }

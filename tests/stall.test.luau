@@ -111,5 +111,15 @@ check(released(600, function(t) return t % 40 < 30, false end) == 0, "short cuts
 check(released(600, function() return true, true end) == 0, "a dialog was cut off")
 check(released(600, function() return false, false end) == 0, "released while not frozen")
 
+-- the game counts freezes, and its function can fail after letting go; neither may end the watcher
+local held = 3
+local camera = { PlayerFrozen = true }
+function camera.EnablePlayerMovement()
+	held -= 1
+	if held <= 0 then camera.PlayerFrozen = false error("Cannot require a non-RobloxScript module") end
+end
+local ran, free, problem = pcall(Core.Release, camera)
+check(ran and free == true and held == 0 and problem ~= nil, "an error while releasing ended the watcher")
+
 print(if failed == 0 then "stall: ok" else `stall: {failed} wrong`)
 process.exit(if failed == 0 then 0 else 1)

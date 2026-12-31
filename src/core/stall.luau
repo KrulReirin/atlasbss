@@ -43,14 +43,16 @@ const function release()
 		return
 	end
 
-	--calls are counted by the game, one for every freeze
-	for _ = 1, 10 do
-		if not CameraTools.PlayerFrozen then
-			break
-		end
-		CameraTools.EnablePlayerMovement()
-	end
-	assert(State.Console).Warn("The game kept the player frozen, released")
+	--the game's function requires a module, which it may only do at the identity of a game script
+	const identity = getthreadidentity()
+	setthreadidentity(2)
+	const free, problem = Core.Release(CameraTools)
+	setthreadidentity(identity)
+
+	assert(State.Console).Warn(
+		`The game kept the player frozen, {if free then "released" else "could not release"}`,
+		problem or ""
+	)
 	tracker.Clear()
 end
 
