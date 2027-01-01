@@ -1,12 +1,11 @@
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
-const StateConfig = require("@s/core/config").State
 const Items = require("@s/listeners/state").Items
 
-const Materials = require("@s/features/materials").Run
 const AvoidContext = require("@s/tasks/farm/avoid/context")
 const KeepAway = require("@s/features/keep_away")
+const UseMaterials = require("@s/tasks/farm/avoid/mob_materials")
 
 const RADIUS = 40
 --a hit lands at about 12 studs
@@ -36,21 +35,12 @@ Manager.Add("avoid_mondo", function(context)
 		return true
 	end
 
-	const Stingers = if StateConfig.stingers then StateConfig.stingers_wl["Mondo Chick"] else nil
-	const StarSaw = if StateConfig.starsaw then StateConfig.starsaw_wl["Mondo Chick"] else nil
-
-	if Stingers or StarSaw then
-		Materials(context, {
-			Skip = true,
-			Stingers = Stingers,
-			StarSaw = StarSaw,
-		})
-	end
+	UseMaterials(context, "Mondo Chick")
 
 	const avoid = AvoidContext(context)
 	avoid[mondo_body] = RADIUS
 	const mobs = { [mondo_body] = PASS_RANGE }
-	context.AvoidMobs = mobs
+	context.PassRange = mobs
 
 	context.Range = nil
 	return KeepAway(mobs, RADIUS)

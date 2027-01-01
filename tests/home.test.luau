@@ -10,6 +10,10 @@ source = source:gsub("%f[%w_]const function", "local function"):gsub("%f[%w_]con
 local clock, step, honey, shown, reset = 0, 0, { Value = 1000 }, {}, nil
 local CHANGES = { 0, 100, 50, -900, 200, 0 } -- 350 made, 900 spent
 local loop
+local Session: any = { State = { Start = 0, Honey = 0 } }
+function Session.Reset()
+	Session.State.Start, Session.State.Honey = clock, 0
+end
 local modules = {
 	["@s/services"] = { LocalPlayer = { CoreStats = { Honey = honey } } },
 	["@s/core/tasks"] = { Add = function(_, fn) loop = coroutine.create(fn) end },
@@ -17,6 +21,7 @@ local modules = {
 		GetUpdateEvent = function(id) return function(text) shown[id] = text end end,
 		OnChange = function(_, fn) reset = fn end,
 	},
+	["@s/features/session"] = Session,
 	["@s/utils/format"] = { FormatNum = tostring, FormatTime = tostring },
 }
 luau.load(source, {

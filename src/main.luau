@@ -71,6 +71,10 @@ end
 const ClaimHive = require("@s/checks/hive")
 ClaimHive()
 
+if not require("@s/state").Active then
+	return
+end
+
 require("@s/listeners")
 require("@s/tasks/setup")
 const TaskLoop = require("@s/tasks")

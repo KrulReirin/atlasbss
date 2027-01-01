@@ -248,7 +248,7 @@ Manager.Add("runes", function()
 	assert(State.Console).Status(nil, "Growing Bamboo Shoots")
 	if play(folder :: Instance) then
 		--berries lie around the field afterwards
-		Loot(FIELD, 15, 2)
+		Loot(FIELD, 2, 15)
 	end
 	return false
 end, { "Passive" })

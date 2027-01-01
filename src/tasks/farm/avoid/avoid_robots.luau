@@ -24,7 +24,7 @@ Manager.Add("avoid_robots", function(context)
 		return true
 	end
 
-	context.AvoidMobs = mobs
+	context.PassRange = mobs
 	return KeepAway(mobs, RADIUS)
 end, { "NoField" })
 

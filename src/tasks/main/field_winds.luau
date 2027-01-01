@@ -1,7 +1,8 @@
 const Manager = require("@s/core/manager")
+const State = require("@s/state")
+
 const Config = require("@s/core/config")
 const StateConfig = Config.State
-const State = require("@s/state")
 
 const Field = require("@s/movement/field")
 const FieldNames = Field.FieldNames
@@ -36,9 +37,11 @@ Manager.Add("field_winds", function(context)
 			continue
 		end
 
+		const rank = if field == selected then math.huge else time_left
+
 		if
 			stacks < best_stacks
-			or stacks == best_stacks and time_left <= best_time
+			or stacks == best_stacks and rank <= best_time
 			or time_left < MIN_TIME_LEFT and field ~= State.FieldName
 			or not FieldAvailable(field)
 		then
@@ -47,7 +50,7 @@ Manager.Add("field_winds", function(context)
 
 		best_field = field
 		best_stacks = stacks
-		best_time = if field == selected then math.huge else time_left
+		best_time = rank
 	end
 
 	if not best_field then

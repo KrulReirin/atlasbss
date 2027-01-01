@@ -54,10 +54,12 @@ export type TaskCancelKey = "Cancelled" | "Cancelled2"
 export type Context = {
 	[TaskSkipCondition | TaskCancelKey]: boolean?,
 	Avoid: AvoidMap?,
+	AvoidMobs: boolean?,
+
 	Origin: Vector3?,
 	Range: number?,
 	--- Mobs that walk around, with a range: a walk that would come that close to one is given up.
-	AvoidMobs: { [BasePart]: number }?,
+	PassRange: { [BasePart]: number }?,
 
 	Priority: number?,
 	XFlame: boolean?,
@@ -66,7 +68,7 @@ export type Context = {
 	Gumdrops: boolean?,
 
 	--puffs
-	OneSprinkler: boolean?,
+	OneSprinkler: Vector3?,
 
 	--tokens
 	IgnorePrioBuff: boolean?,
@@ -124,6 +126,7 @@ export type State = {
 	FarmingField: BasePart?,
 	FarmingFieldName: string?,
 	SprinklersField: string?,
+	SprinklersSpot: Vector3?,
 
 	StopDig: boolean?,
 	Gyro: BodyGyro?,
@@ -158,6 +161,7 @@ const State: State = {
 
 const function died()
 	State.SprinklersField = nil
+	State.SprinklersSpot = nil
 	State.Context.Cancelled = true
 end
 

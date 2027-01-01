@@ -146,7 +146,14 @@ Manager.Add("mobs", function(context)
 			end
 		end
 		--no backing off: the bees kill a mob faster when we stay around
-		Farm({ SkipConvert = true, SkipSprinklers = true, SkipMats = true, Avoid = circles, AvoidMobs = avoid })
+		Farm({
+			SkipConvert = true,
+			SkipSprinklers = true,
+			SkipMats = true,
+			SkipAvoidMobs = true,
+			Avoid = circles,
+			PassRange = avoid,
+		})
 		--dying cancels too, so look at that first
 		if died() or Context.Cancelled then
 			return false
@@ -166,7 +173,7 @@ Manager.Add("mobs", function(context)
 
 	if killed > 0 then
 		console.Log("Killed", killed, "mobs in", field)
-		Loot(field, 12, 2)
+		Loot(field, 2, 12)
 		next_check = 0
 	else
 		--nothing came: farm before trying the next field

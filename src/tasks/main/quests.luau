@@ -98,6 +98,8 @@ const PuffshroomsToggle = require("@s/listeners/events/puffshrooms")
 Config.OnChange("quest_puffs", PuffshroomsToggle)
 PuffshroomsToggle()
 
+const MobsToggle = require("@s/tasks/main/mobs")
+
 const function refresh()
 	next_refresh = 0
 	Quests.Reset()
@@ -123,6 +125,7 @@ end
 Config.OnChange("quest_enabled", function()
 	refresh()
 	PuffshroomsToggle()
+	MobsToggle()
 end)
 
 refresh()

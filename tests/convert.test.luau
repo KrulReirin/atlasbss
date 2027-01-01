@@ -31,6 +31,7 @@ local function run(boosted: boolean, task_name: string?, round: boolean?): (numb
 	local services = {
 		LocalPlayer = {
 			CoreStats = { Pollen = pollen, Capacity = { Value = 1000 } },
+			FindFirstChild = function() return true end,
 			SpawnPos = { Value = { Position = 0 } },
 			Honeycomb = { Value = { Phase = phase, Platform = { Value = {} } } },
 		},
@@ -46,7 +47,7 @@ local function run(boosted: boolean, task_name: string?, round: boolean?): (numb
 	}
 	local modules = {
 		["@s/core/manager"] = { Add = function(_, fn) step = fn end, EnabledTasks = {}, Priorities = {} },
-		["@s/core/config"] = { State = {
+		["@s/core/config"] = { Subscribe = function() end, State = {
 			convert_honey = true, convert_honey_at = 95, convert_balloon = true, convert_balloon_bag = true, convert_balloon_at = 45,
 			convert_after_boost = true,
 		} },

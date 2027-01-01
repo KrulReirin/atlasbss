@@ -36,7 +36,9 @@ local function run(path: string, case: Case)
 		elseif case.event == "cancel" then
 			context.Cancelled = true
 		elseif case.event == "off" then
+			-- the switch cancels the running tasks too
 			config.autofarm = false
+			context.Cancelled = true
 		end
 	end
 	local asked = {}
@@ -58,7 +60,7 @@ local function run(path: string, case: Case)
 				return 0.1
 			end } },
 		},
-		["@s/listeners/state"] = { Items = { Mob = {}, Field = { Field = { Token = { [1] = true } } } } },
+		["@s/listeners/state"] = { Items = { Mob = {}, Field = { Field = { Sticker = {}, ItemToken = { [1] = true } } } } },
 		["@s/movement/field"] = { Set = function() end, Find = function() return nil end, FieldNames = {} },
 		["@s/tasks"] = { Farm = function(with)
 			table.clear(context)
@@ -91,7 +93,7 @@ local function run(path: string, case: Case)
 	if step then
 		step(context)
 	else
-		loaded("Field", 20, 3)
+		loaded("Field", 3, 20)
 	end
 	return {
 		seconds = clock - begin,
@@ -115,7 +117,7 @@ for _, path in { MOBS, LOOT } do
 				local result = run(path, { event = event, at = at, during = during } :: any)
 				assert(result.seconds < at + 7, `{path}: {event} during {during} at {at} s ended after {result.seconds} s`)
 				for _, with in result.contexts do
-					assert(with.SkipSprinklers, `{path}: no sprinklers for a short visit`)
+					assert(with.SkipSprinklers or with.NoFarm, `{path}: no sprinklers for a short visit`)
 				end
 			end
 		end

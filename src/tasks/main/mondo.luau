@@ -43,7 +43,7 @@ Manager.Add("mondo", function(context)
 	if Mondo.Killed() then
 		console.Log("Mondo Chick is dead")
 		if StateConfig.mondo_loot then
-			Loot(FIELD, 40, 4)
+			Loot(FIELD, 4, 40)
 		end
 	end
 	return false

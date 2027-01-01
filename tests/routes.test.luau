@@ -78,7 +78,7 @@ for from, links in Cannons do
 end
 assert(portals == 2, `{portals} portal links`)
 
-local places = { [2799] = true }
+local places = { [2800] = true }
 for to in Cannons[RED_CANNON] do
 	places[to] = true
 end

@@ -1,6 +1,8 @@
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
-const StateConfig = require("@s/core/config").State
+
+const Config = require("@s/core/config")
+const StateConfig = Config.State
 
 const Remotes = require("@s/remotes")
 const Cache = Remotes.Cache
@@ -25,6 +27,13 @@ const Player = Services.LocalPlayer
 
 const bag_blocked = Boosts.BagWatch()
 local lastfull: number?
+const function clear_wait()
+	lastfull = nil
+end
+
+Config.Subscribe("convert_wait", clear_wait)
+Config.Subscribe("convert_honey_at", clear_wait)
+
 const function get_bag_percentage(): number
 	const percentage = InstantConvert.GetBagPercentage()
 
@@ -304,7 +313,7 @@ end
 const ROUND_WAIT = 6
 
 Manager.Add("convert", function(context, rbc: boolean?)
-	if not hive then
+	if not hive and Player:FindFirstChild("Honeycomb") then
 		hive = Player.Honeycomb.Value
 	end
 
