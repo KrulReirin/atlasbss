@@ -123,8 +123,13 @@ const function GetAvailable(allowed: { [string]: boolean? }): Types.PlanterTypes
 	return available
 end
 
+--- The crab kills whoever comes to plant or harvest in its field. The Stump Snail leaves planters alone.
+const function CrabThere(field: string): boolean
+	return field == "Coconut Field" and Remotes.IsMobReady("CoconutCrab")
+end
+
 const function is_free(field: string): boolean
-	if os.clock() < (RetryAt[field] or 0) then
+	if os.clock() < (RetryAt[field] or 0) or CrabThere(field) then
 		return false
 	end
 
@@ -183,5 +188,6 @@ return {
 	GetAvailable = GetAvailable,
 
 	FindBest = FindBest,
+	CrabThere = CrabThere,
 	FindSpecific = FindSpecific,
 }

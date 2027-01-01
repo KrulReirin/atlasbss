@@ -151,4 +151,8 @@ end
 local hook = fs.readFile("src/listeners/hooks/particles.luau"):match("CrabCoconuts%[data%.Pos%] = (%b{})")
 assert(hook and hook:find("data.Dur", 1, true) and hook:find("or 2.6", 1, true), "crab coconuts have no safe landing time")
 
+--nobody plants or harvests in the Coconut Field while the crab is there
+assert(fs.readFile("src/features/planters/init.luau"):match("function is_free.-CrabThere%(field%).-return false"), "planting next to the crab")
+assert(fs.readFile("src/features/planters/harvest.luau"):match("function Harvest.-CrabThere%(field%) then%s+return false"), "harvesting next to the crab")
+
 print("bosses: all passed")

@@ -95,6 +95,10 @@ const function Harvest(planter: Types.Planter): boolean
 	const name = GetName(planter)
 	const field = Field.Find(planter.Pos)
 
+	if field and Planters.CrabThere(field) then
+		return false
+	end
+
 	if not field then
 		const console = assert(State.Console)
 		console.Warn("Failed to find field for", name)
