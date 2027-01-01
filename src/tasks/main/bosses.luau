@@ -43,6 +43,8 @@ type Boss = {
 	Inside: (() -> boolean)?,
 	--- Where to walk now, or nil to stand still.
 	Target: (me: Vector3, boss: Vector3) -> Core.Point?,
+	--- Longest fight, if not FIGHT_SECONDS.
+	Seconds: number?,
 }
 
 const function interrupted(): boolean
@@ -66,6 +68,26 @@ const function drop_into_tunnel(): boolean
 	end, 6)
 	--the bear drops from the ceiling at X = 345 a second after we pass and kills everyone within 25 studs
 	return root.Position.Y <= 10 and Lift(Vector3.new(TUNNEL_X, root.Position.Y, TUNNEL_Z), stopped)
+end
+
+--the Coconut Field without its edges: touching a wall or leaving gives the crab its health back
+const COCONUT_FIELD: Core.Oval = { X = -254, Z = 469, RadiusX = 48, RadiusZ = 30 }
+const COCONUT_RADIUS = 20
+const CRAB_REACH = 30
+--looking over the whole field every frame costs too much
+const DODGE_SECONDS = 0.1
+local dodge_to: Core.Point?
+local next_dodge = 0
+
+const function coconut_strikes(): { Core.Strike }
+	const now = os.clock()
+	const strikes = {}
+	for pos, coconut in Items.CrabCoconut do
+		if coconut.End > now then
+			table.insert(strikes, { X = pos.X, Z = pos.Z, In = coconut.End - now })
+		end
+	end
+	return strikes
 end
 
 local way = 1
@@ -98,6 +120,31 @@ const BOSSES: { Boss } = {
 		Target = function(me, boss)
 			const x = Core.Back(me.X, boss.X, 45, 300, 1000)
 			return if x then { X = x, Z = TUNNEL_Z } else nil
+		end,
+	},
+	{
+		Name = "Coconut Crab",
+		Setting = "crab",
+		Spawner = "CoconutCrab",
+		Key = "CocoCrab",
+		--its loot is scattered over the field
+		LootRange = 90,
+		Enter = Vector3.new(COCONUT_FIELD.X, 72, COCONUT_FIELD.Z),
+		Seconds = 600,
+		Target = function(me, boss)
+			const strikes = coconut_strikes()
+			const speed = State.Humanoid.WalkSpeed
+			if #strikes > 0 then
+				if not dodge_to or os.clock() >= next_dodge then
+					next_dodge = os.clock() + DODGE_SECONDS
+					dodge_to = Core.Dodge(me, boss, strikes, COCONUT_RADIUS, COCONUT_FIELD, speed, CRAB_REACH)
+				end
+				return dodge_to
+			end
+			dodge_to = nil
+			const next_point, next_way = Core.Orbit(me, boss, COCONUT_FIELD, way, speed, 25)
+			way = next_way
+			return next_point
 		end,
 	},
 }
@@ -137,7 +184,7 @@ const function fight(boss: Boss): Vector3?
 	local last = State.Root.Position
 
 	--the game sets its own move direction every frame, so ours has to come right before rendering
-	while os.clock() - start < FIGHT_SECONDS and RunService.PreRender:Wait() do
+	while os.clock() - start < (boss.Seconds or FIGHT_SECONDS) and RunService.PreRender:Wait() do
 		if stopped() then
 			return nil
 		end
@@ -255,11 +302,12 @@ end, { "Passive" })
 const function refresh()
 	next_check = 0
 	table.clear(blocked_until)
-	Manager.Cancel("bosses", StateConfig.king_beetle or StateConfig.tunnel_bear, State.Task1, "Cancelled", true)
+	Manager.Cancel("bosses", StateConfig.king_beetle or StateConfig.tunnel_bear or StateConfig.crab, State.Task1, "Cancelled", true)
 end
 
 refresh()
 Config.OnChange("king_beetle", refresh)
 Config.OnChange("tunnel_bear", refresh)
+Config.OnChange("crab", refresh)
 
 return nil

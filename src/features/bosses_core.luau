@@ -80,4 +80,49 @@ const function LootLeft(
 	return false
 end
 
-return { LootLeft = LootLeft, Orbit = Orbit, Back = Back }
+--- A spot that gets hit `In` seconds from now.
+export type Strike = { X: number, Z: number, In: number }
+
+const DODGE_STEP = 9
+--- Extra studs around a strike, for the width of the player and a late turn.
+const DODGE_MARGIN = 4
+
+--- Where to walk so that every strike misses, inside the oval. Of the safe spots the nearest one away from the boss.
+const function Dodge(
+	me: Point,
+	boss: Point,
+	strikes: { Strike },
+	radius: number,
+	oval: Oval,
+	speed: number,
+	boss_reach: number
+): Point
+	local best, best_cost = me, math.huge
+
+	const function try(spot: Point)
+		local cost = gap(me, spot) * 0.1 + math.max(0, boss_reach - gap(spot, boss)) * 2
+		for _, strike in strikes do
+			const there = toward(me, spot, speed * math.max(strike.In, 0))
+			const inside = radius + DODGE_MARGIN - gap(there, strike)
+			if inside > 0 then
+				--a full hit counts far more than brushing the margin
+				cost += if inside > DODGE_MARGIN then 1000 + inside * 10 else inside * 5
+			end
+		end
+		if cost < best_cost then
+			best, best_cost = spot, cost
+		end
+	end
+
+	try(me)
+	for x = -oval.RadiusX, oval.RadiusX, DODGE_STEP do
+		for z = -oval.RadiusZ, oval.RadiusZ, DODGE_STEP do
+			if (x / oval.RadiusX) ^ 2 + (z / oval.RadiusZ) ^ 2 <= 1 then
+				try({ X = oval.X + x, Z = oval.Z + z })
+			end
+		end
+	end
+	return best
+end
+
+return { LootLeft = LootLeft, Orbit = Orbit, Back = Back, Dodge = Dodge }

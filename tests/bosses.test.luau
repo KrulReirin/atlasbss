@@ -74,4 +74,54 @@ local task_source = fs.readFile("src/tasks/main/bosses.luau")
 assert(tonumber(task_source:match("const LOOT_SECONDS = (%d+)")) >= 45, "looting is cut short")
 assert(task_source:match('Name = "Tunnel Bear".-LootRange = (%d+)'), "no loot range for Tunnel Bear")
 
+-- Coconut Crab: eight strikes of 20 studs, the first at the player, the rest anywhere in the field.
+-- One hit takes two thirds of the health, so nearly every strike has to miss, and the edge must stay untouched.
+do
+	local FIELD = { X = -254, Z = 469, RadiusX = 48, RadiusZ = 30 }
+	local SPEED, STEP, ROUNDS = 33, 0.05, 15
+	local hits, doubles, total = 0, 0, 0
+	for _, every in { 0.3, 0.5, 1 } do
+		for _, fall in { 1.5, 2, 3 } do
+			for _ = 1, ROUNDS do
+				local angle = math.random() * 2 * math.pi
+				local me = { X = FIELD.X + math.cos(angle) * 40, Z = FIELD.Z + math.sin(angle) * 24 }
+				local boss = { X = FIELD.X, Z = FIELD.Z + 42 }
+				local strikes, made, got, target = {}, 0, 0, me
+				for i = 0, (every * 8 + fall) / STEP do
+					if made < 8 and i * STEP >= made * every then
+						made += 1
+						table.insert(strikes, {
+							X = if made == 1 then me.X else FIELD.X + math.random(-60, 60),
+							Z = if made == 1 then me.Z else FIELD.Z + math.random(-42, 42),
+							In = fall,
+						})
+					end
+					--the task looks for a new spot ten times a second
+					if i % 2 == 0 then target = Core.Dodge(me, boss, strikes, 20, FIELD, SPEED, 30) end
+					local d = gap(me, target)
+					local share = math.min(1, SPEED * STEP / math.max(d, 0.01))
+					me = { X = me.X + (target.X - me.X) * share, Z = me.Z + (target.Z - me.Z) * share }
+					assert(((me.X - FIELD.X) / 48) ^ 2 + ((me.Z - FIELD.Z) / 30) ^ 2 <= 1.01, "left the safe part of the field")
+					for k = #strikes, 1, -1 do
+						strikes[k].In -= STEP
+						if strikes[k].In <= 0 then
+							got += if gap(me, strikes[k]) <= 20 then 1 else 0
+							table.remove(strikes, k)
+						end
+					end
+				end
+				hits += got
+				doubles += if got >= 2 then 1 else 0
+				total += 1
+			end
+		end
+	end
+	assert(hits / total <= 0.05, `hit {hits} times in {total} coconut attacks`)
+	assert(doubles <= 1, `two hits in one attack, {doubles} times`)
+end
+
+--the warning circle of the game runs on Dur; FallDuration is not always sent
+local hook = fs.readFile("src/listeners/hooks/particles.luau"):match("CrabCoconuts%[data%.Pos%] = (%b{})")
+assert(hook and hook:find("data.Dur", 1, true) and hook:find("or 2.6", 1, true), "crab coconuts have no safe landing time")
+
 print("bosses: all passed")

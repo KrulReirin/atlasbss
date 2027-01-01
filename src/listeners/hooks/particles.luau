@@ -198,7 +198,8 @@ const function on_event(name: string, t: unknown): ...unknown
 			if radius == 20 then
 				CrabCoconuts[data.Pos] = {
 					Start = clock(),
-					End = clock() + data.FallDuration,
+					--the game's own warning circle runs on Dur, 2.6 seconds if it is not sent
+					End = clock() + ((data.Dur :: number?) or (data.FallDuration :: number?) or 2.6),
 				}
 
 				if State.Status == "farm" then
