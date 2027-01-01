@@ -20,6 +20,7 @@ export type View = {
 	Items: { [string]: number? },
 	Allowed: { [string]: boolean? }, --materials the user lets the route spend
 	Cost: (step: Step) -> { Cost }?,
+	Locked: ((step: Step) -> boolean)?, --the shop does not sell it to this account yet, for example too few badges
 }
 
 --- Gear that is not owned yet, and what it costs besides honey
@@ -131,6 +132,10 @@ const function done(route: { Step }, index: number, view: View): boolean
 	return false
 end
 
+const function locked(step: Step, view: View): boolean
+	return view.Locked ~= nil and view.Locked(step)
+end
+
 const function Next(route: { Step }, view: View): Plan
 	const skipped = {}
 
@@ -143,7 +148,7 @@ const function Next(route: { Step }, view: View): Plan
 			return { Step = step, Honey = 0, Ready = true, Hatch = true, Skipped = skipped }
 		end
 
-		const costs = view.Cost(step)
+		const costs = if locked(step, view) then nil else view.Cost(step)
 		local honey = 0
 		local blocked = costs == nil
 
@@ -175,7 +180,7 @@ const function Goals(route: { Step }, view: View): { Goal }
 	const goals = {}
 
 	for index, step in route do
-		if step.Cells or step.Bees or done(route, index, view) then
+		if step.Cells or step.Bees or done(route, index, view) or locked(step, view) then
 			continue
 		end
 

@@ -130,5 +130,26 @@ local goals = Core.Goals(Core.Blue, {
 })
 assert(#goals == 1 and goals[1].Gear == "Blue Guard" and goals[1].Parts.Blueberry == 5 and goals[1].Parts.RoyalJelly == 5)
 
+-- Gear the account may not buy yet (sprinklers need badges) must not hold the route back or ask for materials.
+do
+	local owned = {}
+	for _, step in Core.Blue do
+		if step.Category ~= "Eggs" and step.Type ~= "The Supreme Saturator" and step.Type ~= "Tide Popper" then
+			owned[step.Type] = true
+		end
+	end
+	local view = {
+		Owned = owned, Bees = 50, Cells = 50, Honey = 150, Items = { TackyPlanter = 0, ["Blue ClayPlanter"] = 0, BlueExtract = 100 },
+		Allowed = { BlueExtract = true }, Cost = cost,
+		Locked = function(step) return step.Type == "The Supreme Saturator" end,
+	}
+	local plan = Core.Next(Core.Blue, view)
+	assert(plan.Step and plan.Step.Type == "Tide Popper", "locked gear is passed over")
+	assert(plan.Skipped[1] == "The Supreme Saturator")
+	view.Locked = function() return true end
+	assert(Core.Next(Core.Blue, view).Step == nil, "nothing left when all is locked")
+	assert(#Core.Goals(Core.Blue, view) == 0, "no materials for locked gear")
+end
+
 print("progression: ok")
 process.exit(0)

@@ -54,6 +54,12 @@ const function GetView(data: any): Core.View
 		Honey = data.Honey,
 		Items = data.Eggs,
 		Allowed = StateConfig.prog_materials :: any,
+		--the server sells it anyway, only the shop window checks this
+		Locked = function(step)
+			const args = { ReplicatedStorage.ItemPackages, package(step), data } :: { any }
+			const ok, reqs = pcall(Remotes.SecureCall, ItemPackages.PurchaseRequirements, table.unpack(args))
+			return ok and reqs ~= nil and not Remotes.StatTools.CheckReqs(data, reqs)
+		end,
 		Cost = function(step)
 			const item = package(step)
 			const ok, can = pcall(Remotes.SecureCall, ItemPackages.CanPurchase, ReplicatedStorage.ItemPackages, item, data)
