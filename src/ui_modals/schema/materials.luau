@@ -21,6 +21,9 @@ for _, material in Materials.List do
 			Scale = true,
 		}),
 		UI.Switch("Use After Interval", prefix .. "_after_interval", false),
+		UI.Slider("Keep At Least", prefix .. "_keep", 0, 1000, 0, {
+			Tooltip = "Stops using this material when only this many are left.",
+		}),
 	}
 
 	if name == "Stinger" then

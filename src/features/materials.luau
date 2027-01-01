@@ -63,6 +63,7 @@ for i, material in List do
 		Enabled = prefix,
 		Interval = prefix .. "_interval",
 		UseAfterInterval = prefix .. "_after_interval",
+		Keep = prefix .. "_keep",
 
 		StarSaw = prefix .. "_star_saw",
 		Pop = prefix .. "_pop",
@@ -106,7 +107,8 @@ const function Run(
 	local pop: boolean?, scorch: boolean?, gummy: boolean?
 
 	for _, material in materials do
-		if (data.Eggs[material.EggType] or 0) <= 0 then
+		const owned = data.Eggs[material.EggType] or 0
+		if owned <= 0 then
 			continue
 		end
 
@@ -126,7 +128,7 @@ const function Run(
 			use = options.Oil and elapsed > 600
 		end
 
-		if not use and use_config and StateConfig[material.Enabled] then
+		if not use and use_config and StateConfig[material.Enabled] and owned > (StateConfig[material.Keep] or 0) then
 			const saved = StateConfig[material.Interval]
 			const interval = if type(saved) == "number" then saved else material.DefaultInterval
 
