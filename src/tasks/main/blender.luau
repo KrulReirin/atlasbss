@@ -15,6 +15,7 @@ const Route = require("@s/features/progression_core")
 
 const Event: any = Remotes.Event
 const Recipes = require(ReplicatedStorage.BlenderRecipes) :: any
+const EggTypes = require(ReplicatedStorage.EggTypes) :: any
 
 const CHECK_SECONDS = 30
 const RETRY_SECONDS = 600
@@ -22,6 +23,14 @@ const RETRY_SECONDS = 600
 const by_name: { [string]: Core.Recipe? } = setmetatable({}, {
 	__index = function(_, name)
 		return Recipes.Get(name)
+	end,
+}) :: any
+
+--- The most that the bag holds of each item, nil without a limit.
+const caps: { [string]: number? } = setmetatable({}, {
+	__index = function(_, name)
+		const item = EggTypes.Get(name)
+		return if item then item.Capacity else nil
 	end,
 }) :: any
 
@@ -41,7 +50,7 @@ const function pick(data: any, held: { [string]: number? }): (string?, number, s
 	const batch, reserve = StateConfig.blender_batch, StateConfig.blender_reserve
 	if StateConfig.blender_prog then
 		const goals = Route.Goals(Route.Blue, Progression.GetView(data))
-		const name, count, gear = Core.PickForGear(goals, by_name, held, StateConfig.prog_materials :: any, batch, reserve)
+		const name, count, gear = Core.PickForGear(goals, by_name, held, StateConfig.prog_materials :: any, batch, reserve, caps)
 		if name then
 			return name, count, gear
 		end

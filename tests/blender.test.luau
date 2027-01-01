@@ -118,4 +118,35 @@ assert(first == "Crimson Guard")
 local alone, _, second = Core.PickForGear({ gears[2] }, game_recipes, rich, all, 50, 0)
 assert(alone and second == "Coconut Clogs", "the rest is made in the meantime")
 
+-- an item that the bag cannot hold enough of is used for the ingredients first and saved up last
+local capped = { Gear = "Coconut Belt", Parts = { Coconut = 500, TropicalDrink = 1500 } }
+local caps = { Coconut = 500 }
+local carry = { Coconut = 149, TropicalDrink = 443, Oil = 99999, Enzymes = 99999 }
+for name in game_recipes do carry[name] = carry[name] or 99999 end
+for _, name in raw do carry[name] = carry[name] or 99999 end
+local drink, drinks = Core.PickForGear({ capped }, game_recipes, carry, all, 50, 0, caps)
+assert(drink == "TropicalDrink" and drinks >= 1, "the drinks wait for Coconuts that the bag cannot hold")
+
+local found, rounds = carry, 0
+while (found.TropicalDrink < 1500 or found.Coconut < 500) do
+	rounds += 1
+	assert(rounds < 20000, "the gear is never finished")
+	found.Coconut = math.min(found.Coconut + 7, caps.Coconut)
+	local name, count = Core.PickForGear({ capped }, game_recipes, found, all, 50, 0, caps)
+	if name then
+		for _, part in game_recipes[name].Ingredients do
+			found[part.Type] -= part.Amount * count
+			assert(found[part.Type] >= 0, "used more than there is")
+		end
+		found[name] += count
+	end
+end
+assert(found.TropicalDrink == 1500, "made more than the gear needs")
+
+-- when both fit in the bag, the cost of the gear still stays
+local small = { Gear = "Small", Parts = { Coconut = 100, TropicalDrink = 1 } }
+local few = table.clone(carry)
+few.Coconut, few.TropicalDrink = 100, 0
+assert(Core.PickForGear({ small }, game_recipes, few, all, 50, 0, caps) == nil, "took the Coconuts of the gear")
+
 print("blender: all passed")

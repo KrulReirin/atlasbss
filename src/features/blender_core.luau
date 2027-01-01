@@ -111,13 +111,15 @@ end
 
 --- The next order for the gear in `goals`, which are in the order of the route.
 --- Gear that can be finished comes first; for the rest the Blender makes what it can.
+--- `caps` is the most that the bag holds of an item, for items with a limit.
 const function PickForGear(
 	goals: { Goal },
 	recipes: { [string]: Recipe? },
 	held: { [string]: number? },
 	allowed: { [string]: boolean? },
 	batch: number,
-	reserve: number
+	reserve: number,
+	caps: { [string]: number? }?
 ): (string?, number, string?)
 	for _, only_complete in { true, false } do
 		for _, goal in goals do
@@ -126,9 +128,21 @@ const function PickForGear(
 				continue
 			end
 
+			const used: { [string]: number } = {}
+			for _, step in steps do
+				const recipe = recipes[step.Name]
+				for _, part in if recipe then recipe.Ingredients else {} do
+					used[part.Type] = (used[part.Type] or 0) + part.Amount * step.Count
+				end
+			end
+
 			const spare = table.clone(held)
 			for name, amount in goal.Parts do
-				spare[name] = (spare[name] or 0) - amount
+				--when the bag cannot hold both, the ingredients go first and the gear's own share is saved up last
+				const cap = if caps then caps[name] else nil
+				if not cap or not used[name] or amount + used[name] + reserve <= cap then
+					spare[name] = (spare[name] or 0) - amount
+				end
 			end
 			for _, step in steps do
 				const recipe = recipes[step.Name]
