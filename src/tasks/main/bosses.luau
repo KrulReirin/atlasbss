@@ -78,6 +78,7 @@ const CRAB_REACH = 30
 const DODGE_SECONDS = 0.1
 local dodge_to: Core.Point?
 local next_dodge = 0
+local side = 1
 
 const function coconut_strikes(): { Core.Strike }
 	const now = os.clock()
@@ -142,9 +143,9 @@ const BOSSES: { Boss } = {
 				return dodge_to
 			end
 			dodge_to = nil
-			const next_point, next_way = Core.Orbit(me, boss, COCONUT_FIELD, way, speed, 25)
-			way = next_way
-			return next_point
+			--the claws reach across the whole field but only hit the lane in front of the crab
+			side = Core.Sidestep(boss.X, COCONUT_FIELD.X, side)
+			return { X = COCONUT_FIELD.X + side * COCONUT_FIELD.RadiusX, Z = COCONUT_FIELD.Z }
 		end,
 	},
 }

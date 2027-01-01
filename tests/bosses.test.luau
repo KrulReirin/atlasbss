@@ -120,6 +120,30 @@ do
 	assert(doubles <= 1, `two hits in one attack, {doubles} times`)
 end
 
+-- The crab lines up along X, stops for half a second and jabs its lane seven times, three rounds (recorded 2027-01-01).
+-- Standing still takes all 21 hits. However wide the lane is, at most two jabs of a round may land.
+for _, lane in { 16, 20, 25 } do
+	for _ = 1, 200 do
+		local me, crab, side, hits = math.random(-45, 45), math.random(-45, 45), 1, 0
+		for _ = 1, 3 do
+			while math.abs(me - crab) >= 4 do
+				side = Core.Sidestep(crab, 0, side)
+				me += math.clamp(side * 48 - me, -33 * 0.05, 33 * 0.05)
+				crab += math.clamp(me - crab, -26 * 0.05, 26 * 0.05)
+			end
+			for i = 1, 42 do
+				side = Core.Sidestep(crab, 0, side)
+				me += math.clamp(side * 48 - me, -33 * 0.05, 33 * 0.05)
+				--windup of 0.5 seconds, then a jab every 0.26
+				if i >= 10 and (i - 10) % 5 == 0 and math.abs(me - crab) < lane then
+					hits += 1
+				end
+			end
+		end
+		assert(hits <= 6, `{hits} jabs hit with a lane of {lane}`)
+	end
+end
+
 --the warning circle of the game runs on Dur; FallDuration is not always sent
 local hook = fs.readFile("src/listeners/hooks/particles.luau"):match("CrabCoconuts%[data%.Pos%] = (%b{})")
 assert(hook and hook:find("data.Dur", 1, true) and hook:find("or 2.6", 1, true), "crab coconuts have no safe landing time")

@@ -125,4 +125,15 @@ const function Dodge(
 	return best
 end
 
-return { LootLeft = LootLeft, Orbit = Orbit, Back = Back, Dodge = Dodge }
+--- For a boss that lines up with us along X, stops, and then hits its whole lane: always run to the end of the field
+--- that is further from it, so that it has just been passed when it stops. Returns the end, 1 or -1, to pass in next time.
+const function Sidestep(boss_x: number, middle: number, side: number): number
+	const offset = boss_x - middle
+	--a few studs of play, so that a boss in the middle does not turn us around all the time
+	if math.abs(offset) < 4 then
+		return side
+	end
+	return if offset > 0 then -1 else 1
+end
+
+return { LootLeft = LootLeft, Orbit = Orbit, Back = Back, Dodge = Dodge, Sidestep = Sidestep }
