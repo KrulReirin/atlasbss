@@ -77,22 +77,25 @@ assert(task_source:match('Name = "Tunnel Bear".-LootRange = (%d+)'), "no loot ra
 -- Coconut Crab: eight strikes of 20 studs, the first at the player, the rest anywhere in the field.
 -- One hit takes two thirds of the health, so nearly every strike has to miss, and the edge must stay untouched.
 do
-	local FIELD = { X = -254, Z = 469, RadiusX = 48, RadiusZ = 30 }
+	--the same area as in the task, and it has to keep clear of the crab's body (hits up to Z = 472)
+	local x, z, rx, rz = fs.readFile("src/tasks/main/bosses.luau"):match("COCONUT_FIELD: Core%.Oval = { X = (%-?%d+), Z = (%d+), RadiusX = (%d+), RadiusZ = (%d+) }")
+	local FIELD = { X = tonumber(x), Z = tonumber(z), RadiusX = tonumber(rx), RadiusZ = tonumber(rz) }
+	assert(FIELD.Z + FIELD.RadiusZ <= 467, "within reach of the crab's body")
 	local SPEED, STEP, ROUNDS = 33, 0.05, 15
 	local hits, doubles, total = 0, 0, 0
 	for _, every in { 0.3, 0.5, 1 } do
 		for _, fall in { 1.5, 2, 3 } do
 			for _ = 1, ROUNDS do
 				local angle = math.random() * 2 * math.pi
-				local me = { X = FIELD.X + math.cos(angle) * 40, Z = FIELD.Z + math.sin(angle) * 24 }
-				local boss = { X = FIELD.X, Z = FIELD.Z + 42 }
+				local me = { X = FIELD.X + math.cos(angle) * 40, Z = FIELD.Z + math.sin(angle) * 14 }
+				local boss = { X = FIELD.X, Z = 495 }
 				local strikes, made, got, target = {}, 0, 0, me
 				for i = 0, (every * 8 + fall) / STEP do
 					if made < 8 and i * STEP >= made * every then
 						made += 1
 						table.insert(strikes, {
 							X = if made == 1 then me.X else FIELD.X + math.random(-60, 60),
-							Z = if made == 1 then me.Z else FIELD.Z + math.random(-42, 42),
+							Z = if made == 1 then me.Z else 469 + math.random(-31, 31),
 							In = fall,
 						})
 					end
@@ -101,7 +104,7 @@ do
 					local d = gap(me, target)
 					local share = math.min(1, SPEED * STEP / math.max(d, 0.01))
 					me = { X = me.X + (target.X - me.X) * share, Z = me.Z + (target.Z - me.Z) * share }
-					assert(((me.X - FIELD.X) / 48) ^ 2 + ((me.Z - FIELD.Z) / 30) ^ 2 <= 1.01, "left the safe part of the field")
+					assert(((me.X - FIELD.X) / FIELD.RadiusX) ^ 2 + ((me.Z - FIELD.Z) / FIELD.RadiusZ) ^ 2 <= 1.01, "left the safe part of the field")
 					for k = #strikes, 1, -1 do
 						strikes[k].In -= STEP
 						if strikes[k].In <= 0 then

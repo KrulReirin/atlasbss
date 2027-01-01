@@ -70,8 +70,9 @@ const function drop_into_tunnel(): boolean
 	return root.Position.Y <= 10 and Lift(Vector3.new(TUNNEL_X, root.Position.Y, TUNNEL_Z), stopped)
 end
 
---the Coconut Field without its edges: touching a wall or leaving gives the crab its health back
-const COCONUT_FIELD: Core.Oval = { X = -254, Z = 469, RadiusX = 48, RadiusZ = 30 }
+--The Coconut Field without its edges: touching a wall or leaving gives the crab its health back.
+--The crab runs along Z = 495 and its body hits up to Z = 472, which takes most of the health, so we stay below 465.
+const COCONUT_FIELD: Core.Oval = { X = -256, Z = 447, RadiusX = 50, RadiusZ = 18 }
 const COCONUT_RADIUS = 20
 const CRAB_REACH = 30
 --looking over the whole field every frame costs too much
