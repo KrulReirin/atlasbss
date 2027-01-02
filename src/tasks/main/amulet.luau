@@ -8,12 +8,12 @@ local next_check = 0
 --the Stump Snail dies while we farm its field, so nothing else is waiting for its amulet
 Manager.Add("amulet", function()
 	if os.clock() < next_check or not StateConfig.amulet_snail then
-		return false
+		return true
 	end
 	next_check = os.clock() + CHECK_SECONDS
 
 	AnswerAmulet("Shell", nil, StateConfig.amulet_snail_old)
-	return false
+	return true
 end)
 
 Manager.EnabledTasks.amulet = true
