@@ -149,4 +149,21 @@ local few = table.clone(carry)
 few.Coconut, few.TropicalDrink = 100, 0
 assert(Core.PickForGear({ small }, game_recipes, few, all, 50, 0, caps) == nil, "took the Coconuts of the gear")
 
+-- a long order of drinks is made in rounds, not after the Enzymes and Oil for all of them
+do
+	local bag = table.clone(carry)
+	bag.Coconut, bag.TropicalDrink, bag.Enzymes, bag.Oil = 500, 443, 146, 90
+	local goal = { Gear = "Coconut Belt", Parts = { TropicalDrink = 1500 } }
+	local made = 0
+	repeat
+		local name, count = Core.PickForGear({ goal }, game_recipes, bag, all, 70, 0, caps)
+		assert(name, "nothing to make")
+		if name == "TropicalDrink" then break end
+		for _, part in game_recipes[name].Ingredients do bag[part.Type] -= part.Amount * count end
+		bag[name] += count
+		made += count
+	until false
+	assert(made <= 4 * 70, `{made} ingredients before the first drink`)
+end
+
 print("blender: all passed")

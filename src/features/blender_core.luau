@@ -123,10 +123,17 @@ const function PickForGear(
 ): (string?, number, string?)
 	for _, only_complete in { true, false } do
 		for _, goal in goals do
-			const steps, complete = Chain(goal.Parts, recipes, held, allowed, reserve)
+			const _, complete = Chain(goal.Parts, recipes, held, allowed, reserve)
 			if complete ~= only_complete then
 				continue
 			end
+
+			--one batch of each part at a time: otherwise the ingredients for all of them come first, for days
+			const round: { [string]: number } = {}
+			for name, amount in goal.Parts do
+				round[name] = math.min(amount, (held[name] or 0) + batch)
+			end
+			const steps = Chain(round, recipes, held, allowed, reserve)
 
 			const used: { [string]: number } = {}
 			for _, step in steps do

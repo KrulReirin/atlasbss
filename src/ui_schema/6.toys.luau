@@ -224,6 +224,13 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Slider("Ingredients To Keep", "blender_reserve", 0, 10000, 100, { Step = 10 }),
 			UI.Switch("Buy Missing Royal Jelly", "blender_rj_buy", false),
 			UI.Slider("Honey To Keep (billions)", "blender_rj_keep", 0, 1000, 10),
+			UI.Switch("Farm Coconuts For It", "coconut_fill", false, {
+				Tooltip = "Farms the Coconut Field until the bag is full of Coconuts, then the chosen field again",
+			}),
+			UI.Slider("Farm Coconuts Below", "coconut_fill_low", 0, 480, 250, {
+				Indent = true,
+				ShowIf = { Id = "coconut_fill" },
+			}),
 		}, { Right = true, Enabled_D = true }),
 	}),
 

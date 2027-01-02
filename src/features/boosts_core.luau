@@ -143,7 +143,13 @@ const function Signature(pollen_bonus: Buckets): string
 	return table.concat(parts, ";")
 end
 
+--- Whether to go on collecting an item: from below `low` until `high` is reached.
+const function Fill(filling: boolean, count: number, low: number, high: number): boolean
+	return count < high and (filling or count < low)
+end
+
 return {
+	Fill = Fill,
 	Signature = Signature,
 	WaitForConvert = WaitForConvert,
 	BagWatch = BagWatch,

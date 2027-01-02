@@ -128,4 +128,14 @@ assert(Core.Signature(one) ~= Core.Signature(boosts({ [FLOWER] = { stacks = 2, l
 assert(Core.Signature(one) ~= Core.Signature(boosts({ [FLOWER] = { stacks = 1, left = 900 } })))
 
 print("boosts: all passed")
+-- Coconuts: starts below the low mark, goes on to the high one, then waits for the low mark again
+do
+	local on, seen = false, {}
+	for _, count in { 300, 249, 300, 489, 490, 480, 250, 249 } do
+		on = Core.Fill(on, count, 250, 490)
+		table.insert(seen, if on then "1" else "0")
+	end
+	assert(table.concat(seen) == "01110001", table.concat(seen))
+end
+
 process.exit(0)

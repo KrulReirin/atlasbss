@@ -8,8 +8,33 @@ const function running_boosts()
 	return Core.FromTiles(Field.FieldNames, Remotes.GetBuffTile :: any)
 end
 
---- Field to farm instead of the chosen one because its boost is better, or nil.
+const COCONUTS_FULL = 490 --the bag holds 500
+const COCONUT_CHECK = 5
+local filling, next_check = false, 0
+
+--- Coconut Field while the Blender needs Coconuts. Never while the crab is there.
+const function coconut_field(): string?
+	if not StateConfig.coconut_fill then
+		filling = false
+		return nil
+	end
+
+	if os.clock() >= next_check then
+		next_check = os.clock() + COCONUT_CHECK
+		const count = Remotes.Cache().Eggs.Coconut or 0
+		filling = Core.Fill(filling, count, StateConfig.coconut_fill_low, COCONUTS_FULL)
+			and not Remotes.IsMobReady("CoconutCrab")
+	end
+	return if filling then "Coconut Field" else nil
+end
+
+--- Field to farm instead of the chosen one: for Coconuts, or because its boost is better. Otherwise nil.
 const function FarmField(): string?
+	const coconuts = coconut_field()
+	if coconuts then
+		return coconuts
+	end
+
 	if not StateConfig.boosters_enabled or not StateConfig.boosters_farm then
 		return nil
 	end
