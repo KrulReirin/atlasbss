@@ -77,6 +77,7 @@ end
 
 require("@s/listeners")
 require("@s/tasks/setup")
+require("@s/integrations/dashboard").Connect()
 const TaskLoop = require("@s/tasks")
 TaskLoop.Start()
 require("@s/core/stall").Start(TaskLoop.Start)
