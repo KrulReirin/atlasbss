@@ -67,6 +67,7 @@ const toy_configs: { [string]: string } = {
 	["Gingerbread House"] = "gingerbread_house",
 	["Onett's Lid Art"] = "onett_lid_art",
 	Samovar = "samovar",
+	Snowbear = "snowbear",
 	Stockings = "stockings",
 	["Snow Machine"] = "snow_machine",
 

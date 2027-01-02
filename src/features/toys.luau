@@ -14,6 +14,7 @@ const Farm = require("@s/tasks").Farm
 const Movement = require("@s/movement")
 const Reach = require("@s/features/reach")
 const Boosts = require("@s/features/boosts")
+const FightSnowbear = require("@s/features/snowbear")
 const Field = require("@s/movement/field")
 
 const Services = require("@s/services")
@@ -362,6 +363,8 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	elseif toy_loot[name] then
 		wait_for_loot(name)
 		return not Context.Cancelled and collect_loot(name, toy.Position)
+	elseif name == "Snowbear" then
+		return FightSnowbear()
 	elseif name == "Snow Machine" or name == "Honeystorm" then
 		return collect_loot(name, toy.Position)
 	elseif name:find("Memory Match", 1, true) then
