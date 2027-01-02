@@ -336,6 +336,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				"PurplePotion",
 				"SuperSmoothie",
 				"HardWax",
+				"CausticWax",
 				"SwirledWax",
 				"Coconut",
 				"SpiritPetal",
