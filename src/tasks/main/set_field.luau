@@ -6,6 +6,11 @@ const Boosts = require("@s/features/boosts")
 const Field = require("@s/movement/field")
 const IsMobReady = require("@s/remotes").IsMobReady
 
+--the loot of the Stump Snail lies all over its field
+const LOOT_SECONDS = 40
+local snail_lived = false
+local loot_until = 0
+
 local last_reason: string?
 local dismiss: (() -> ())?
 
@@ -24,8 +29,19 @@ const function avoid_boss(field: string): (string, string?)
 end
 
 Manager.Add("set_field", function()
+	--the snail keeps its lost health, so we stay until it is dead
+	const training = StateConfig.snail and IsMobReady("StumpSnail")
+	if snail_lived and not training and StateConfig.snail then
+		loot_until = os.clock() + LOOT_SECONDS
+	end
+	snail_lived = training
+	const looting = os.clock() < loot_until
+
 	const wanted = StateConfig.field
-	const safe_field, reason = avoid_boss(wanted)
+	local safe_field, reason = avoid_boss(wanted)
+	if looting then
+		safe_field, reason = "Stump Field", "collecting the loot of the Stump Snail"
+	end
 	const console = assert(State.Console)
 
 	if reason ~= last_reason then
@@ -45,9 +61,7 @@ Manager.Add("set_field", function()
 		end
 	end
 
-	--the snail keeps its lost health, so we stay until it is dead
-	const training = StateConfig.snail and IsMobReady("StumpSnail")
-	const field = (not training and Boosts.FarmField()) or safe_field
+	const field = (not training and not looting and Boosts.FarmField()) or safe_field
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)
 	end

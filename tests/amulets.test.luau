@@ -37,4 +37,8 @@ local blue = shell({ { "GooAmount", 0.02 }, { "PollenBonus", 0.1, { Color = "Blu
 local pine = shell({ { "GooAmount", 0.02 }, { "PollenBonus", 0.15, { Zone = "Stump Field" } }, { "PollenBonus", 0.08, { Zone = "Pine Tree Forest" } } })
 assert(Core.BetterCog(blue, ours, "Pine Tree Forest"), "blue pollen beats white and other fields")
 assert(Core.BetterCog(pine, blue, "Pine Tree Forest") and not Core.BetterCog(pine, blue, "Bamboo Field"), "only our field counts")
+-- The real swap of 2027-01-02: +8 honey per bee is a plain number, not 800%, and must not outweigh everything else.
+local flat = shell({ { "BaseConversionRate", 8 } })
+local white = shell({ { "PollenBonus", 0.11, { Color = "White" } }, { "PollenBonus", 0.05, { Color = "Blue" } } })
+assert(Core.BetterCog(white, flat, "Pine Tree Forest"), "a flat stat counts little")
 print("amulets: all passed")

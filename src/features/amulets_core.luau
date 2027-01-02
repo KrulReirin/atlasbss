@@ -53,6 +53,8 @@ const COG_WORTH: { [string]: number } = {
 	BeeAttackMultiplier = 0.1,
 	--goo is not what a blue hive lives from
 	GooAmount = 0.05,
+	--honey per bee, a plain number where a bee converts hundreds
+	BaseConversionRate = 0.002,
 	--thousands, and the same on every amulet of a tier
 	ContainerSpace = 0,
 }
