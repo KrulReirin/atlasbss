@@ -1,7 +1,7 @@
 --!strict
 -- Which amulet to keep, with no Roblox access, so tests/amulets.test.luau can run it offline.
 
-export type Mod = { Type: string, Value: number, Op: string?, Params: { Color: string?, Tag: string? }? }
+export type Mod = { Type: string, Value: number, Op: string?, Params: { Color: string?, Tag: string?, Zone: string? }? }
 export type Amulet = { Type: string, Mods: { Mod }? }
 
 --- Total of one stat of an amulet.
@@ -51,23 +51,32 @@ const COG_WORTH: { [string]: number } = {
 	["PollenConversion Red"] = 0.05,
 	SuperCritPower = 0.3,
 	BeeAttackMultiplier = 0.1,
+	--goo is not what a blue hive lives from
+	GooAmount = 0.05,
 	--thousands, and the same on every amulet of a tier
 	ContainerSpace = 0,
 }
 const OTHER_WORTH = 0.1
+--pollen of one field counts nearly in full where we farm and hardly anywhere else
+const OUR_FIELD_WORTH = 0.8
+const OTHER_FIELD_WORTH = 0.02
 
-const function CogWorth(amulet: Amulet): number
+const function CogWorth(amulet: Amulet, field: string?): number
 	local worth = 0
 	for _, mod in amulet.Mods or {} do
 		const kind = if mod.Params then mod.Params.Color or mod.Params.Tag else nil
-		const each = if kind then COG_WORTH[`{mod.Type} {kind}`] else COG_WORTH[mod.Type]
+		const zone = if mod.Params then mod.Params.Zone else nil
+		const each = if zone
+			then if zone == field then OUR_FIELD_WORTH else OTHER_FIELD_WORTH
+			elseif kind then COG_WORTH[`{mod.Type} {kind}`]
+			else COG_WORTH[mod.Type]
 		worth += (each or OTHER_WORTH) * mod.Value
 	end
 	return worth
 end
 
-const function BetterCog(new: Amulet, old: Amulet?): boolean
-	return not old or CogWorth(new) > CogWorth(old)
+const function BetterCog(new: Amulet, old: Amulet?, field: string?): boolean
+	return not old or CogWorth(new, field) > CogWorth(old, field)
 end
 
 return { Stat = Stat, Better = Better, BetterCog = BetterCog }

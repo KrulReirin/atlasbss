@@ -26,4 +26,15 @@ local new = cog({ { "BeeAttackMultiplier", 0.03 }, { "PollenBonus", 0.05, { Colo
 assert(Core.BetterCog(old, new) and not Core.BetterCog(new, old))
 assert(Core.BetterCog(new, nil) and not Core.BetterCog(new, new))
 assert(Core.BetterCog(cog({ { "PollenBonus", 0.1 } }), old), "pollen of every colour wins")
+-- Shell Amulets: pollen of a single field is worth little anywhere else. Ours was the first Bronze one of the main.
+local function shell(mods)
+	local list = {}
+	for _, mod in mods do table.insert(list, { Type = mod[1], Value = mod[2], Params = mod[3] }) end
+	return { Type = "Bronze Shell Amulet", Mods = list }
+end
+local ours = shell({ { "GooAmount", 0.02 }, { "PollenBonus", 0.11, { Color = "White" } }, { "PollenBonus", 0.17, { Zone = "Stump Field" } }, { "PollenBonus", 0.07, { Zone = "Spider Field" } } })
+local blue = shell({ { "GooAmount", 0.02 }, { "PollenBonus", 0.1, { Color = "Blue" } }, { "PollenBonus", 0.15, { Zone = "Stump Field" } } })
+local pine = shell({ { "GooAmount", 0.02 }, { "PollenBonus", 0.15, { Zone = "Stump Field" } }, { "PollenBonus", 0.08, { Zone = "Pine Tree Forest" } } })
+assert(Core.BetterCog(blue, ours, "Pine Tree Forest"), "blue pollen beats white and other fields")
+assert(Core.BetterCog(pine, blue, "Pine Tree Forest") and not Core.BetterCog(pine, blue, "Bamboo Field"), "only our field counts")
 print("amulets: all passed")

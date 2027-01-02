@@ -12,7 +12,11 @@ local dismiss: (() -> ())?
 const function avoid_boss(field: string): (string, string?)
 	if field == "Coconut Field" and IsMobReady("CoconutCrab") then
 		return "Spider Field", "Coconut Crab is alive"
-	elseif field == "Stump Field" and not StateConfig.snail and IsMobReady("StumpSnail") then
+	elseif not IsMobReady("StumpSnail") then
+		return field, nil
+	elseif StateConfig.snail and field ~= "Stump Field" then
+		return "Stump Field", "Stump Snail is alive and we train it"
+	elseif field == "Stump Field" and not StateConfig.snail then
 		return "Pine Tree Forest", "Stump Snail is alive"
 	end
 
@@ -41,7 +45,9 @@ Manager.Add("set_field", function()
 		end
 	end
 
-	const field = Boosts.FarmField() or safe_field
+	--the snail keeps its lost health, so we stay until it is dead
+	const training = StateConfig.snail and IsMobReady("StumpSnail")
+	const field = (not training and Boosts.FarmField()) or safe_field
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)
 	end
